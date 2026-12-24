@@ -11,6 +11,10 @@ on:
       - "THIRD_PARTY_LICENSES.txt"
   workflow_dispatch:
 
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   desktop:
     strategy:
