@@ -21,7 +21,7 @@ print({k: len(v) for k, v in sections.items()})
 parser_src = Path.home().joinpath(
     "workspace/webxtract-test/node_modules/webxtract/dist/index.js")
 if not parser_src.exists():
-    print("webxtract 源不在本地，保留仓库里已提交的 assets/index.qjs")
+    print("webxtract source not found, keep committed assets/index.qjs")
     src = None
 else:
     src = parser_src.read_text()
@@ -39,7 +39,7 @@ else:
 
 words_path = HERE.parent / "bun/words.json"
 if not words_path.exists():
-    print("bun/words.json 不在本地，保留仓库里已提交的 assets/words.rs")
+    print("bun/words.json not found, keep committed assets/words.rs")
     raise SystemExit(0)
 words = json.loads(words_path.read_text())
 lines = []

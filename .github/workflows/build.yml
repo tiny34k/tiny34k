@@ -1,5 +1,8 @@
 name: build
 
+env:
+  PYTHONUTF8: "1"
+
 on:
   push:
     branches: [main]
@@ -29,11 +32,11 @@ jobs:
             target: aarch64-unknown-linux-gnu
             artifact: tiny-v8-linux-arm64
             bin: tiny-v8
-          - os: macos-14
+          - os: macos-15
             target: aarch64-apple-darwin
             artifact: tiny-v8-macos-arm64
             bin: tiny-v8
-          - os: macos-14
+          - os: macos-15-intel
             target: x86_64-apple-darwin
             artifact: tiny-v8-macos-x86_64
             bin: tiny-v8
@@ -54,7 +57,7 @@ jobs:
         env:
           RUSTFLAGS: --remap-path-prefix=${{ github.workspace }}=/build
       - name: Smoke test
-        if: matrix.target == 'x86_64-unknown-linux-gnu' || matrix.target == 'aarch64-apple-darwin' || matrix.target == 'x86_64-pc-windows-msvc' || matrix.target == 'aarch64-unknown-linux-gnu'
+        if: matrix.target == 'x86_64-unknown-linux-gnu' || matrix.target == 'aarch64-apple-darwin' || matrix.target == 'x86_64-pc-windows-msvc' || matrix.target == 'x86_64-apple-darwin' || matrix.target == 'aarch64-unknown-linux-gnu'
         shell: bash
         run: |
           ./rust-v8/target/${{ matrix.target }}/release/${{ matrix.bin }} --task firstline --rank "哈代坐出租车去看拉马努金，车牌1729，他说这数没意思" "在当今快速发展的时代"
@@ -71,7 +74,7 @@ jobs:
           path: dist/
 
   ios:
-    runs-on: macos-14
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
