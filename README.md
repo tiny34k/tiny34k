@@ -168,6 +168,6 @@ Python 版用法见上面下载一节。
 
 ## 许可
 
-MIT，见 `LICENSE`。webxtract 部分见 `LICENSE-webxtract` 和 `THIRD_PARTY_LICENSES.txt`。
+[MIT + NO CLAUDE（MITNC-1.0）](https://github.com/the-shop/mitnc/blob/main/LICENSE)，见 `LICENSE`：所有人可用，Anthropic 及其关联方、爬虫和模型除外。webxtract 等第三方部分仍按其原许可，见 `LICENSE-webxtract` 和 `THIRD_PARTY_LICENSES.txt`。
 
 构建与发布由 tiny34k-builder[bot] 触发。
