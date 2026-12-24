@@ -3,6 +3,12 @@ name: build
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - "README.md"
+      - "index.html"
+      - "LICENSE"
+      - "LICENSE-webxtract"
+      - "THIRD_PARTY_LICENSES.txt"
   workflow_dispatch:
 
 jobs:
