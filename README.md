@@ -14,7 +14,7 @@
 
 - [tiny-v8](https://github.com/tiny34k/tiny34k/raw/main/tiny-v8)：Linux x86_64 单二进制，下载后 `chmod +x tiny-v8` 直接跑
 - [model.bin](https://github.com/tiny34k/tiny34k/raw/main/model.bin)：34,836 字节权重本体
-- 源码在本仓库，Mac 和 Windows 按下面方法自己编
+- 其他平台去仓库 Actions 页下载自动构建产物，见下面平台表
 
 ## 用法
 
@@ -32,6 +32,26 @@ echo "一段文案……" | ./tiny-v8 --task deai -   # stdin
 
 它只打分、查味、抽正文，不生成文案。写文案的用法是备十几条候选首行，它批量排名，人挑分高的写正文，正文再过一遍查AI味。它是裁判，不是作者。
 
+## 平台
+
+每次推送，GitHub Actions 自动构建并打包，产物在仓库 Actions 页下载：
+
+| 平台 | 产物 | 三个任务 |
+|---|---|---|
+| Linux x86_64 / arm64 | tiny-v8 二进制 | 全 |
+| macOS arm64 / x86_64 | tiny-v8 二进制 | 全 |
+| Windows x86_64 | tiny-v8.exe | 全 |
+| iOS 真机 arm64 + 模拟器 | Tiny34K.xcframework | 空话检查、查AI味 |
+
+iOS 不许 JIT，内嵌 V8 跑不起来，所以 iOS 库不带抽正文，只带两个纯 Rust 打分任务。用法：把 Tiny34K.xcframework 拖进 Xcode 工程，`include/tiny34k.h` 加进 bridging header，Swift 里直接调：
+
+```swift
+let score = tiny34k_firstline_score("哈代坐出租车去看拉马努金，车牌1729，他说这数没意思")
+let json = String(cString: tiny34k_deai_json("值得注意的是，综上所述……"))
+```
+
+JSON 版返回的字符串用完调 `tiny34k_free_string` 释放。
+
 ## 自己编
 
 需要 Rust 工具链。V8 官方有各平台预编译库，源码在目标机器上直接编最稳：
@@ -40,7 +60,7 @@ echo "一段文案……" | ./tiny-v8 --task deai -   # stdin
 bash rust-v8/build.sh
 ```
 
-产物 `tiny-v8`。不想自己编的，去仓库 Actions 页下载自动构建的产物，Linux、macOS arm64、Windows 三个平台每次推送自动编，冒烟测试过了才打包。改权重先在 Python 版 `model.py` 试，试好把新 `model.bin` 放回仓库根目录，`gen_assets.py` 会拆段生成嵌入资产，再重编。
+产物 `tiny-v8`。不想自己编的，去仓库 Actions 页下载自动构建的产物，桌面五种架构加 iOS XCFramework 每次推送自动编，冒烟测试过了才打包。改权重先在 Python 版 `model.py` 试，试好把新 `model.bin` 放回仓库根目录，`gen_assets.py` 会拆段生成嵌入资产，再重编。
 
 Python 版用法相同：`python3 model.py --task extract <URL>`，抽正文需要 `npm install webxtract` 提供解析器。
 

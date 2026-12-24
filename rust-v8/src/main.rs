@@ -1,12 +1,7 @@
-mod common;
-mod deai;
-mod extract;
-mod firstline;
-
-use common::{json_escape, json_num, shared_features, Shared};
-use deai::{head_deai, Deai, Hit};
-use extract::{head_extract, Extract};
-use firstline::{head_firstline, Firstline};
+use tiny34k::common::{json_escape, json_num, shared_features, Shared};
+use tiny34k::deai::{head_deai, Deai, Hit};
+use tiny34k::extract::{head_extract, Extract};
+use tiny34k::firstline::{head_firstline, Firstline};
 use std::io::Read;
 
 struct Report {

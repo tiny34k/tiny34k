@@ -3,12 +3,22 @@ name = "tiny-v8"
 version = "0.1.0"
 edition = "2021"
 
+[lib]
+name = "tiny34k"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[features]
+default = ["extract"]
+# extract 需要内嵌 V8 跑解析器。iOS 不许 JIT，iOS 库用 --no-default-features 编，
+# 只带 firstline 空话检查和 deai 查AI味两个纯 Rust 任务。
+extract = ["dep:v8", "dep:ureq", "dep:brotli", "dep:serde_json"]
+
 [dependencies]
 fancy-regex = "*"
-v8 = "*"
-ureq = { version = "*", features = ["gzip", "platform-verifier"] }
-brotli = "*"
-serde_json = "*"
+v8 = { version = "*", optional = true }
+ureq = { version = "*", features = ["gzip", "platform-verifier"], optional = true }
+brotli = { version = "*", optional = true }
+serde_json = { version = "*", optional = true }
 
 [profile.release]
 opt-level = "z"

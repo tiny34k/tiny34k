@@ -6,42 +6,89 @@ on:
   workflow_dispatch:
 
 jobs:
-  build:
+  desktop:
     strategy:
       fail-fast: false
       matrix:
         include:
           - os: ubuntu-24.04
+            target: x86_64-unknown-linux-gnu
             artifact: tiny-v8-linux-x86_64
             bin: tiny-v8
+          - os: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+            artifact: tiny-v8-linux-arm64
+            bin: tiny-v8
           - os: macos-14
+            target: aarch64-apple-darwin
             artifact: tiny-v8-macos-arm64
             bin: tiny-v8
+          - os: macos-14
+            target: x86_64-apple-darwin
+            artifact: tiny-v8-macos-x86_64
+            bin: tiny-v8
           - os: windows-2022
+            target: x86_64-pc-windows-msvc
             artifact: tiny-v8-windows-x86_64
             bin: tiny-v8.exe
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
       - name: Generate assets
         run: python3 rust-v8/gen_assets.py
       - name: Build
-        run: cargo build --release --manifest-path rust-v8/Cargo.toml
+        run: cargo build --release --bin tiny-v8 --target ${{ matrix.target }} --manifest-path rust-v8/Cargo.toml
         env:
           RUSTFLAGS: --remap-path-prefix=${{ github.workspace }}=/build
       - name: Smoke test
+        if: matrix.target == 'x86_64-unknown-linux-gnu' || matrix.target == 'aarch64-apple-darwin' || matrix.target == 'x86_64-pc-windows-msvc' || matrix.target == 'aarch64-unknown-linux-gnu'
         shell: bash
         run: |
-          ./rust-v8/target/release/${{ matrix.bin }} --task firstline --rank "哈代坐出租车去看拉马努金，车牌1729，他说这数没意思" "在当今快速发展的时代"
-          ./rust-v8/target/release/${{ matrix.bin }} --task deai "值得注意的是，综上所述，这意味着赋能很重要。"
+          ./rust-v8/target/${{ matrix.target }}/release/${{ matrix.bin }} --task firstline --rank "哈代坐出租车去看拉马努金，车牌1729，他说这数没意思" "在当今快速发展的时代"
+          ./rust-v8/target/${{ matrix.target }}/release/${{ matrix.bin }} --task deai "值得注意的是，综上所述，这意味着赋能很重要。"
       - name: Package
         shell: bash
         run: |
           mkdir -p dist
-          cp rust-v8/target/release/${{ matrix.bin }} dist/
+          cp rust-v8/target/${{ matrix.target }}/release/${{ matrix.bin }} dist/
           cp model.bin README.md LICENSE dist/
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.artifact }}
+          path: dist/
+
+  ios:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios,aarch64-apple-ios-sim,x86_64-apple-ios
+      - name: Generate assets
+        run: python3 rust-v8/gen_assets.py
+      - name: Build static libraries
+        run: |
+          for t in aarch64-apple-ios aarch64-apple-ios-sim x86_64-apple-ios; do
+            cargo build --release --lib --no-default-features --target $t --manifest-path rust-v8/Cargo.toml
+          done
+        env:
+          RUSTFLAGS: --remap-path-prefix=${{ github.workspace }}=/build
+      - name: Make XCFramework
+        run: |
+          mkdir -p dist sim
+          lipo -create \
+            rust-v8/target/aarch64-apple-ios-sim/release/libtiny34k.a \
+            rust-v8/target/x86_64-apple-ios/release/libtiny34k.a \
+            -output sim/libtiny34k.a
+          xcodebuild -create-xcframework \
+            -library rust-v8/target/aarch64-apple-ios/release/libtiny34k.a -headers include \
+            -library sim/libtiny34k.a -headers include \
+            -output dist/Tiny34K.xcframework
+          cp model.bin README.md LICENSE dist/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tiny34k-ios-xcframework
           path: dist/
