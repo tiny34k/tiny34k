@@ -24,6 +24,7 @@ extract 运行时把判块段释放到缓存目录喂 webxtract 的 JS 运行时
 """
 import importlib.util
 import json
+import os
 import lzma
 import math
 import re
@@ -167,7 +168,20 @@ def head_deai(text, section, shared):
 def head_extract(url, section):
     cache = HOME / ".cache/tiny-unified"
     cache.mkdir(parents=True, exist_ok=True)
-    dist = HOME / "workspace/webxtract-test/node_modules/webxtract/dist"
+    # 解析器定位：环境变量 > 本目录 node_modules > 当前目录 node_modules。
+    # 都没有就报错说明装法，不猜路径。空话检查和查AI味不依赖解析器。
+    env_dist = os.environ.get("TINY34K_WEBXTRACT_DIST")
+    candidates = [Path(env_dist)] if env_dist else [
+        HERE / "node_modules/webxtract/dist",
+        Path.cwd() / "node_modules/webxtract/dist",
+        HOME / "workspace/webxtract-test/node_modules/webxtract/dist",
+    ]
+    dist = next((c for c in candidates if (c / "index.js").exists()), None)
+    if dist is None:
+        return {"error": "抽正文需要 webxtract 解析器：在 model.py 所在目录运行 "
+                "npm install webxtract，并装好 node 或 bun；"
+                "或用 TINY34K_WEBXTRACT_DIST 指定解析器 dist 目录。"
+                "空话检查和查AI味不需要这一步。"}, 1
     # 运行时代码（HTML解析+特征）从原包拷，权重只用 model.bin 里的段
     idx = cache / "index.js"
     if not idx.exists() or idx.stat().st_size != (dist / "index.js").stat().st_size:

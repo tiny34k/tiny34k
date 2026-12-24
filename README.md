@@ -14,8 +14,21 @@
 
 ## 下载
 
+Python 版，34KB 本体，两个文件放同一目录：
+
+- [model.py](https://github.com/tiny34k/tiny34k/raw/main/model.py)：入口，14KB，只用标准库
+- [model.bin](https://github.com/tiny34k/tiny34k/raw/main/model.bin)：34,836 字节权重
+
+```bash
+python3 model.py --task firstline --rank "候选一" "候选二"   # 空话检查，零依赖
+python3 model.py --task deai "一段文案……"                    # 查AI味，零依赖
+npm install webxtract                                        # 抽正文才需要这一步，另需 node 或 bun
+python3 model.py --task extract <URL>
+```
+
+集成版，下载就能跑，不装任何运行时：
+
 - [tiny-v8](https://github.com/tiny34k/tiny34k/raw/main/tiny-v8)：Linux x86_64 单二进制，下载后 `chmod +x tiny-v8` 直接跑
-- [model.bin](https://github.com/tiny34k/tiny34k/raw/main/model.bin)：34,836 字节权重本体
 - 其他平台去仓库 Actions 页下载自动构建产物，见下面平台表
 
 ## 用法
@@ -30,7 +43,7 @@ echo "一段文案……" | ./tiny-v8 --task deai -   # stdin
 
 退出码：0 成功，2 正文太短（小于 200 字，建议回退浏览器），1 用法或抓取错误。
 
-实测：arXiv 论文全文 39,170 字，含网络 2.26 秒一次拿完；空话检查和查AI味 12 到 17 毫秒出分。「哈代坐出租车去看拉马努金，车牌1729，他说这数没意思」89 分刚好，「在当今快速发展的时代」15 分太空。
+实测：arXiv 论文全文 39,170 字，含网络 2.26 秒一次拿完；空话检查和查AI味 12 到 17 毫秒出分。「哈代坐出租车去看拉马努金，车牌1729，他说这数没意思」89 分刚好，「在当今快速发展的时代」17 分太空。
 
 它只打分、查味、抽正文，不生成文案。写文案的用法是备十几条候选首行，它批量排名，人挑分高的写正文，正文再过一遍查AI味。它是裁判，不是作者。
 
@@ -64,7 +77,7 @@ bash rust-v8/build.sh
 
 产物 `tiny-v8`。不想自己编的，去仓库 Actions 页下载自动构建的产物，桌面五种架构加 iOS XCFramework 每次推送自动编，冒烟测试过了才打包。改权重先在 Python 版 `model.py` 试，试好把新 `model.bin` 放回仓库根目录，`gen_assets.py` 会拆段生成嵌入资产，再重编。
 
-Python 版用法相同：`python3 model.py --task extract <URL>`，抽正文需要 `npm install webxtract` 提供解析器。
+Python 版用法见上面下载一节。
 
 ## 结构
 

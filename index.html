@@ -11,8 +11,11 @@ table{border-collapse:collapse;font-size:14px}td,th{border:1px solid #ddd;paddin
 <p>34KB 说的是模型权重。Python 版就是 model.py 加 model.bin，没有打包引擎，最接近 34KB 本身。其他版本是集成版：桌面二进制把权重、解析器和 V8 引擎全打进一个文件，下载就能跑，53.7 MB 里 99.6% 是 V8 引擎，模型部分还是那 34KB；iOS 的 XCFramework 含 Rust 运行时和权重。</p>
 <h2>下载</h2>
 <p>
+Python 版，34KB 本体，两个文件放同一目录，空话检查和查AI味零依赖，抽正文需 npm install webxtract 加 node 或 bun：<br>
+<a href="https://github.com/tiny34k/tiny34k/raw/main/model.py">model.py</a>（入口，14KB，只用标准库）加
+<a href="https://github.com/tiny34k/tiny34k/raw/main/model.bin">model.bin</a>（34,836 字节权重）<br>
+集成版，下载就能跑：<br>
 <a href="https://github.com/tiny34k/tiny34k/raw/main/tiny-v8">tiny-v8</a>（53.7 MB，Linux x86_64 单二进制，下载后 chmod +x 直接跑）<br>
-<a href="https://github.com/tiny34k/tiny34k/raw/main/model.bin">model.bin</a>（34,836 字节，权重本体）<br>
 <a href="https://github.com/tiny34k/tiny34k/actions">自动构建产物</a>（Linux x86_64/arm64、macOS arm64/x86_64、Windows x86_64 二进制，iOS XCFramework，每次推送自动编）<br>
 <a href="https://github.com/tiny34k/tiny34k">GitHub 仓库</a>（Rust 源码、Python 版、构建脚本）
 </p>
