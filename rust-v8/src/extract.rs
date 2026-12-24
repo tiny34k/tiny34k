@@ -1,3 +1,4 @@
+use crate::common::b64_encode;
 use std::io::Read;
 use std::sync::Once;
 use std::time::{Duration, Instant};
@@ -64,6 +65,7 @@ fn run_extract_js(html: &str, url: &str) -> Result<String, String> {
         global.set(scope, key.into(), val.into());
         Ok(())
     };
+    set_str("EXTRACT_B64", &b64_encode(include_bytes!("../assets/extract.bin")))?;
     set_str("__html", html)?;
     set_str("__url", url)?;
     let tmpl = v8::FunctionTemplate::new(scope, brotli_cb);

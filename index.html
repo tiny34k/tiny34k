@@ -15,8 +15,8 @@ textarea{width:100%;box-sizing:border-box;padding:10px;font-size:15px;line-heigh
 .hit{color:#555;font-size:14px;padding:2px 0 2px 54px}
 </style></head><body>
 <h1>Tiny34K</h1>
-<p>34KB，网页抽正文，文章查AI味，帮忙写文案。一个 34,836 字节的模型文件，三件事：给网址抽正文，给一句话打具体度分，给一段文案查套话并标改法。</p>
-<p>34KB 说的是模型权重。Python 版就是 model.py 加 model.bin，没有打包引擎，最接近 34KB 本身。其他版本是集成版：桌面二进制把权重、解析器和 V8 引擎全打进一个文件，下载就能跑，53.7 MB 里 99.6% 是 V8 引擎，模型部分还是那 34KB；iOS 的 XCFramework 含 Rust 运行时和权重。</p>
+<p>原34KB现18.8KB，网页抽正文，文章查AI味，帮忙写文案。一个 18,757 字节的模型文件，三件事：给网址抽正文，给一句话打具体度分，给一段文案查套话并标改法。</p>
+<p>说的是模型权重，现在 18,757 字节，名字里的 34K 是上一版大小，抽正文升 webxtract 0.0.6 后权重段缩了。Python 版就是 model.py 加 model.bin，没有打包引擎，最接近模型本体。其他版本是集成版：桌面二进制把权重、解析器和 V8 引擎全打进一个文件，下载就能跑，53.7 MB 里 99.6% 是 V8 引擎，模型部分还是那 18.8KB；iOS 的 XCFramework 含 Rust 运行时和权重。</p>
 <h2>在线试</h2>
 <p>下面跑的是真模型，Rust 编译的 WASM 版，权重嵌在里面，浏览器本地算，不上传文字。空话检查和查AI味和桌面版同分。抽正文要联网抓页面，网页版没有，下载集成版用。</p>
 <p><b>候选首行排名</b>，一行一条，边改边排：</p>
@@ -72,10 +72,10 @@ init();
 </script>
 <h2>下载</h2>
 <p>最新版在这里，自动构建直接下载，不用登录：<a href="https://github.com/tiny34k/tiny34k/releases/latest">https://github.com/tiny34k/tiny34k/releases/latest</a></p>
-<p>Python 版，34KB 本体，两个文件放同一目录，空话检查和查AI味零依赖，抽正文需 npm install webxtract@0.0.6 加 node 或 bun：<br>
+<p>Python 版，模型本体，两个文件放同一目录，空话检查和查AI味零依赖，抽正文需 npm install webxtract@0.0.6 加 node 或 bun：<br>
 <a href="https://github.com/tiny34k/tiny34k/releases/latest/download/tiny34k-python.zip">tiny34k-python.zip</a>（model.py 加 model.bin），或单独下
 <a href="https://github.com/tiny34k/tiny34k/raw/main/model.py">model.py</a>（入口，14KB，只用标准库）加
-<a href="https://github.com/tiny34k/tiny34k/raw/main/model.bin">model.bin</a>（34,836 字节权重）</p>
+<a href="https://github.com/tiny34k/tiny34k/raw/main/model.bin">model.bin</a>（18,757 字节权重）</p>
 <p>集成版，下载就能跑，不装任何运行时：<br>
 <a href="https://github.com/tiny34k/tiny34k/releases/latest/download/tiny-v8-linux-x86_64.zip">Linux x86_64</a> ·
 <a href="https://github.com/tiny34k/tiny34k/releases/latest/download/tiny-v8-linux-arm64.zip">Linux arm64</a> ·
@@ -109,14 +109,14 @@ python3 model.py --task extract &lt;URL&gt;</pre>
 <tr><td>Python</td><td>model.py + model.bin</td><td>全，抽正文需 webxtract</td></tr>
 </table>
 <p>iOS 不许 JIT，内嵌 V8 跑不起来，所以 iOS 库不带抽正文。用法：XCFramework 拖进 Xcode 工程，头文件加进 bridging header，Swift 直接调 tiny34k_firstline_score 和 tiny34k_deai_json。</p>
-<p>WASM 版就是上面演示跑的那个文件，<a href="https://github.com/tiny34k/tiny34k/releases/latest/download/tiny34k.wasm">tiny34k.wasm</a>，1.25 MB，权重嵌在里面，浏览器本地算不上传文字，带空话检查和查AI味、和桌面版同分，抽正文没有。34KB 是模型权重，1.25 MB 里大头是 Rust 运行时。想嵌进自己网页的，下载后几行 JS 调 tiny34k_firstline_json 和 tiny34k_deai_json，完整示例在仓库 README，Node 里也能跑。</p>
+<p>WASM 版就是上面演示跑的那个文件，<a href="https://github.com/tiny34k/tiny34k/releases/latest/download/tiny34k.wasm">tiny34k.wasm</a>，1.25 MB，权重嵌在里面，浏览器本地算不上传文字，带空话检查和查AI味、和桌面版同分，抽正文没有。模型权重 18.8KB，1.25 MB 里大头是 Rust 运行时。想嵌进自己网页的，下载后几行 JS 调 tiny34k_firstline_json 和 tiny34k_deai_json，完整示例在仓库 README，Node 里也能跑。</p>
 <h2>结构</h2>
 <table>
 <tr><th>段</th><th>能力</th><th>大小</th></tr>
-<tr><td>extract</td><td>判块抽正文，10 组 GBDT</td><td>33,894 B</td></tr>
+<tr><td>extract</td><td>判块抽正文，webxtract 0.0.6 权重段，作者阈值改过</td><td>7,563 B</td></tr>
 <tr><td>firstline</td><td>句子具体度，9 棵决策树</td><td>641 B</td></tr>
 <tr><td>deai</td><td>去AI味，260 词组加 1,689 碎片</td><td>15,200 B</td></tr>
-<tr><td>model.bin</td><td>lzma 分段容器</td><td>34,836 B</td></tr>
+<tr><td>model.bin</td><td>lzma 分段容器</td><td>18,757 B</td></tr>
 </table>
-<p>三段合计 49,735 B，压缩进 model.bin 是 34,836 B，省的是压缩不是砍权重。抽正文解析器来自 webxtract 0.0.6（MIT），权重内嵌解析器，支持 --markdown 出 Markdown 正文。分数是规则口径，不是作者鉴定。本项目 MIT 许可。</p>
+<p>三段合计 23,404 B，压缩进 model.bin 是 18,757 B。抽正文解析器来自 webxtract 0.0.6（MIT），权重段在 model.bin 里运行时注入，支持 --markdown 出 Markdown 正文。分数是规则口径，不是作者鉴定。本项目 MIT 许可。</p>
 </body></html>

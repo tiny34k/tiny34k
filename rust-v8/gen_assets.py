@@ -37,6 +37,14 @@ else:
     # 丢引言段），上游 0.5 已调好，不动。
     assert src.count('p=u.filter(k=>k.p>=.5)') == 1, "作者阈值点没找到"
     src = src.replace('p=u.filter(k=>k.p>=.5)', 'p=u.filter(k=>k.p>=.3)')
+    # 三模型结构不变：extract 权重段在 model.bin 里（0.0.6 权重 brotli 原样
+    # 7,563 B），解析器 JS 里的权重 blob 抠掉，运行时由 Rust 注入 EXTRACT_B64。
+    # 实体表 blob 是解析器数据不是模型，留着。
+    import base64 as _b64
+    seg_b64 = _b64.b64encode(sections["extract"]).decode()
+    assert seg_b64 in src, "model.bin extract 段与解析器权重 blob 对不上"
+    src = src.replace(f'Buffer.from("{seg_b64}","base64")',
+                      'Buffer.from(EXTRACT_B64,"base64")')
     shim = "".join(f"var {n}=Ji;" for n in names)
     m = re.search(r'export\{[^}]*?(\w+) as extract[^}]*\};?', src)
     assert m, "export extract 没找到，解析器版本变了"

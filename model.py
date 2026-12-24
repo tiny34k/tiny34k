@@ -182,12 +182,15 @@ def head_extract(url, section):
                 "npm install webxtract@0.0.6，并装好 node 或 bun；"
                 "或用 TINY34K_WEBXTRACT_DIST 指定解析器 dist 目录。"
                 "空话检查和查AI味不需要这一步。"}, 1
-    # webxtract 0.0.6 权重内嵌解析器 JS，不再读 tiny.bin；
-    # model.bin 的 extract 段保留兼容旧版解析器，新版不用。
+    # 三模型结构：extract 权重段在 model.bin 里，运行时把解析器 JS 里的
+    # 权重 blob 换成段的 base64（作者阈值补丁一并打）。
     idx = cache / "index.js"
     # 作者阈值 0.5→0.3 是我们的优化（arXiv 作者恢复、无误报，见 gen_assets.py）
-    patched = (dist / "index.js").read_bytes().replace(
-        b"p=u.filter(k=>k.p>=.5)", b"p=u.filter(k=>k.p>=.3)")
+    import base64 as _b64
+    seg_b64 = _b64.b64encode(section)
+    raw = (dist / "index.js").read_bytes()
+    assert seg_b64 in raw, "model.bin extract 段与解析器权重对不上，解析器版本变了"
+    patched = raw.replace(b"p=u.filter(k=>k.p>=.5)", b"p=u.filter(k=>k.p>=.3)")
     if not idx.exists() or idx.read_bytes() != patched:
         idx.write_bytes(patched)
     runner = cache / "run.mjs"
