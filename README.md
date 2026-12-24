@@ -40,7 +40,7 @@ echo "一段文案……" | ./tiny-v8 --task deai -   # stdin
 bash rust-v8/build.sh
 ```
 
-产物 `tiny-v8`。改权重先在 Python 版 `model.py` 试，试好把新 `model.bin` 放回仓库根目录，`gen_assets.py` 会拆段生成嵌入资产，再重编。
+产物 `tiny-v8`。不想自己编的，去仓库 Actions 页下载自动构建的产物，Linux、macOS arm64、Windows 三个平台每次推送自动编，冒烟测试过了才打包。改权重先在 Python 版 `model.py` 试，试好把新 `model.bin` 放回仓库根目录，`gen_assets.py` 会拆段生成嵌入资产，再重编。
 
 Python 版用法相同：`python3 model.py --task extract <URL>`，抽正文需要 `npm install webxtract` 提供解析器。
 

@@ -1,0 +1,47 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            artifact: tiny-v8-linux-x86_64
+            bin: tiny-v8
+          - os: macos-14
+            artifact: tiny-v8-macos-arm64
+            bin: tiny-v8
+          - os: windows-2022
+            artifact: tiny-v8-windows-x86_64
+            bin: tiny-v8.exe
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Generate assets
+        run: python3 rust-v8/gen_assets.py
+      - name: Build
+        run: cargo build --release --manifest-path rust-v8/Cargo.toml
+        env:
+          RUSTFLAGS: --remap-path-prefix=${{ github.workspace }}=/build
+      - name: Smoke test
+        shell: bash
+        run: |
+          ./rust-v8/target/release/${{ matrix.bin }} --task firstline --rank "哈代坐出租车去看拉马努金，车牌1729，他说这数没意思" "在当今快速发展的时代"
+          ./rust-v8/target/release/${{ matrix.bin }} --task deai "值得注意的是，综上所述，这意味着赋能很重要。"
+      - name: Package
+        shell: bash
+        run: |
+          mkdir -p dist
+          cp rust-v8/target/release/${{ matrix.bin }} dist/
+          cp model.bin README.md LICENSE dist/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: dist/

@@ -18,21 +18,30 @@ for k, v in sections.items():
     (assets / f"{k}.bin").write_bytes(v)
 print({k: len(v) for k, v in sections.items()})
 
-src = Path.home().joinpath(
-    "workspace/webxtract-test/node_modules/webxtract/dist/index.js").read_text()
-# 去掉 node import，垫片 prelude.js 提供 Ji/pc/Buffer/URL/atob
-src, n = re.subn(r'import\{[^}]*\}from"node:[^"]*";?', "", src)
-assert n == 2, f"node import 应为2处，实际{n}"
-old = 'pc(new URL("./tiny.bin",import.meta.url))'
-assert old in src, "tiny.bin 读取点没找到，解析器版本变了"
-src = src.replace(old, 'Buffer.from(EXTRACT_B64,"base64")')
-src, n = re.subn(r'export\{jt as ExtractError,yc as extract,Rf as extractMany,qi as modelVersion\};?',
-                 "globalThis.extract=yc;", src)
-assert n == 1, f"export 应为1处，实际{n}"
-(assets / "index.qjs").write_text((HERE / "prelude.js").read_text() + "\n" + src)
-print("index.qjs", (assets / "index.qjs").stat().st_size)
+parser_src = Path.home().joinpath(
+    "workspace/webxtract-test/node_modules/webxtract/dist/index.js")
+if not parser_src.exists():
+    print("webxtract 源不在本地，保留仓库里已提交的 assets/index.qjs")
+    src = None
+else:
+    src = parser_src.read_text()
+    # 去掉 node import，垫片 prelude.js 提供 Ji/pc/Buffer/URL/atob
+    src, n = re.subn(r'import\{[^}]*\}from"node:[^"]*";?', "", src)
+    assert n == 2, f"node import 应为2处，实际{n}"
+    old = 'pc(new URL("./tiny.bin",import.meta.url))'
+    assert old in src, "tiny.bin 读取点没找到，解析器版本变了"
+    src = src.replace(old, 'Buffer.from(EXTRACT_B64,"base64")')
+    src, n = re.subn(r'export\{jt as ExtractError,yc as extract,Rf as extractMany,qi as modelVersion\};?',
+                     "globalThis.extract=yc;", src)
+    assert n == 1, f"export 应为1处，实际{n}"
+    (assets / "index.qjs").write_text((HERE / "prelude.js").read_text() + "\n" + src)
+    print("index.qjs", (assets / "index.qjs").stat().st_size)
 
-words = json.loads((HERE.parent / "bun/words.json").read_text())
+words_path = HERE.parent / "bun/words.json"
+if not words_path.exists():
+    print("bun/words.json 不在本地，保留仓库里已提交的 assets/words.rs")
+    raise SystemExit(0)
+words = json.loads(words_path.read_text())
 lines = []
 for k, v in words.items():
     items = ", ".join(json.dumps(x, ensure_ascii=False) for x in v)
