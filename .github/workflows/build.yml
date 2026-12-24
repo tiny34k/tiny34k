@@ -81,11 +81,11 @@ jobs:
         shell: bash
         run: |
           mkdir -p rel
-          (cd dist && zip -qr ../rel/${{ matrix.artifact }}.zip .)
+          (cd dist && python3 -m zipfile -c ../rel/${{ matrix.artifact }}.zip *)
           if [ "${{ matrix.artifact }}" = "tiny-v8-linux-x86_64" ]; then
             mkdir -p python-pkg
             cp model.py model.bin README.md LICENSE python-pkg/
-            (cd python-pkg && zip -qr ../rel/tiny34k-python.zip .)
+            (cd python-pkg && python3 -m zipfile -c ../rel/tiny34k-python.zip *)
             cp tiny34k.wasm rel/
           fi
           ls -la rel/
@@ -131,7 +131,7 @@ jobs:
       - name: Publish to latest release
         run: |
           mkdir -p rel
-          (cd dist && zip -qr ../rel/tiny34k-ios-xcframework.zip .)
+          (cd dist && python3 -m zipfile -c ../rel/tiny34k-ios-xcframework.zip *)
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: latest
