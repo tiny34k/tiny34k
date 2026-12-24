@@ -109,6 +109,7 @@ python3 model.py --task extract &lt;URL&gt;</pre>
 <tr><td>Python</td><td>model.py + model.bin</td><td>全，抽正文需 webxtract</td></tr>
 </table>
 <p>iOS 不许 JIT，内嵌 V8 跑不起来，所以 iOS 库不带抽正文。用法：XCFramework 拖进 Xcode 工程，头文件加进 bridging header，Swift 直接调 tiny34k_firstline_score 和 tiny34k_deai_json。</p>
+<p>WASM 版就是上面演示跑的那个文件，<a href="https://github.com/tiny34k/tiny34k/releases/latest/download/tiny34k.wasm">tiny34k.wasm</a>，1.25 MB，权重嵌在里面，浏览器本地算不上传文字，带空话检查和查AI味、和桌面版同分，抽正文没有。34KB 是模型权重，1.25 MB 里大头是 Rust 运行时。想嵌进自己网页的，下载后几行 JS 调 tiny34k_firstline_json 和 tiny34k_deai_json，完整示例在仓库 README，Node 里也能跑。</p>
 <h2>结构</h2>
 <table>
 <tr><th>段</th><th>能力</th><th>大小</th></tr>

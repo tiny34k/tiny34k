@@ -91,6 +91,8 @@ echo "一段文案……" | ./tiny-v8 --task deai -   # stdin
 | macOS arm64 / x86_64 | tiny-v8 二进制 | 全 |
 | Windows x86_64 | tiny-v8.exe | 全 |
 | iOS 真机 arm64 + 模拟器 | Tiny34K.xcframework | 空话检查、查AI味 |
+| 浏览器 / Node | tiny34k.wasm | 空话检查、查AI味 |
+| Python | model.py + model.bin | 全，抽正文需 webxtract |
 
 iOS 不许 JIT，内嵌 V8 跑不起来，所以 iOS 库不带抽正文，只带两个纯 Rust 打分任务。用法：把 Tiny34K.xcframework 拖进 Xcode 工程，`include/tiny34k.h` 加进 bridging header，Swift 里直接调：
 
@@ -100,6 +102,30 @@ let json = String(cString: tiny34k_deai_json("值得注意的是，综上所述�
 ```
 
 JSON 版返回的字符串用完调 `tiny34k_free_string` 释放。
+
+WASM 版是给网页用的，演示页的在线试跑的就是它。一个文件 `tiny34k.wasm`，1.25 MB，权重嵌在里面，浏览器本地算，不上传文字。带空话检查和查AI味两个任务，和桌面版同分；抽正文没有，网页里抓不了别人页面，解析器也太重，那个用桌面集成版。大小账和桌面版一样：34KB 是模型权重，1.25 MB 里大头是 Rust 运行时打包。想把打分嵌进自己网页，下载这个文件，几行 JS 就能调，Node 里也能跑：
+
+```js
+const r = await fetch('tiny34k.wasm');
+const { instance } = await WebAssembly.instantiate(await r.arrayBuffer(), {});
+const E = instance.exports;
+function callJson(fn, text) {
+  const enc = new TextEncoder().encode(text + '\0');
+  const ptr = E.tiny34k_alloc(enc.length);
+  new Uint8Array(E.memory.buffer, ptr, enc.length).set(enc);
+  const out = E[fn](ptr);
+  E.tiny34k_dealloc(ptr, enc.length);
+  const buf = new Uint8Array(E.memory.buffer);
+  let end = out; while (buf[end]) end++;
+  const s = new TextDecoder().decode(buf.slice(out, end));
+  E.tiny34k_free_string(out);
+  return JSON.parse(s);
+}
+callJson('tiny34k_firstline_json', '哈代坐出租车去看拉马努金，车牌1729，他说这数没意思'); // {score:89, band:'刚好', ...}
+callJson('tiny34k_deai_json', '值得注意的是，综上所述……'); // {score:59, band:'有味', hits:[...]}
+```
+
+只要分数不要明细的，用 `tiny34k_firstline_score` 和 `tiny34k_deai_score`，传同样的字符串指针，返回一个数。
 
 ## 自己编
 
