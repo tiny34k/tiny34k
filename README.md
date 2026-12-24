@@ -103,10 +103,15 @@ let json = String(cString: tiny34k_deai_json("值得注意的是，综上所述�
 
 JSON 版返回的字符串用完调 `tiny34k_free_string` 释放。
 
-WASM 版是给网页用的，演示页的在线试跑的就是它。一个文件 `tiny34k.wasm`，1.25 MB，权重嵌在里面，浏览器本地算，不上传文字。带空话检查和查AI味两个任务，和桌面版同分；抽正文没有，网页里抓不了别人页面，解析器也太重，那个用桌面集成版。大小账和桌面版一样：34KB 是模型权重，1.25 MB 里大头是 Rust 运行时打包。想把打分嵌进自己网页，下载这个文件，几行 JS 就能调，Node 里也能跑：
+WASM 版是给网页用的，演示页的在线试跑的就是它。一个文件 `tiny34k.wasm`，1.25 MB，权重嵌在里面，浏览器本地算，不上传文字。带空话检查和查AI味两个任务，和桌面版同分；抽正文没有，网页里抓不了别人页面，解析器也太重，那个用桌面集成版。大小账和桌面版一样：34KB 是模型权重，1.25 MB 里大头是 Rust 运行时打包。
 
-```js
-const r = await fetch('tiny34k.wasm');
+自己网页要用，不用下载不用部署，CDN 直链就能加载（已实测带跨域头和 wasm 类型）。把下面整段贴进页面，改输入框和显示处就行：
+
+```html
+<textarea id="text">值得注意的是，综上所述，我们要深入探讨如何赋能。</textarea>
+<div id="out">模型加载中……</div>
+<script type="module">
+const r = await fetch('https://cdn.jsdelivr.net/gh/tiny34k/tiny34k@main/tiny34k.wasm');
 const { instance } = await WebAssembly.instantiate(await r.arrayBuffer(), {});
 const E = instance.exports;
 function callJson(fn, text) {
@@ -121,11 +126,19 @@ function callJson(fn, text) {
   E.tiny34k_free_string(out);
   return JSON.parse(s);
 }
-callJson('tiny34k_firstline_json', '哈代坐出租车去看拉马努金，车牌1729，他说这数没意思'); // {score:89, band:'刚好', ...}
-callJson('tiny34k_deai_json', '值得注意的是，综上所述……'); // {score:59, band:'有味', hits:[...]}
+const box = document.getElementById('text'), out = document.getElementById('out');
+function update() {
+  const d = callJson('tiny34k_deai_json', box.value);
+  out.textContent = `AI味 ${d.score} 分（${d.band}），命中 ${d.hits.length} 处：` +
+    d.hits.map(h => `「${h.text}」${h.advice}`).join('；');
+}
+box.addEventListener('input', update); update();
+</script>
 ```
 
-只要分数不要明细的，用 `tiny34k_firstline_score` 和 `tiny34k_deai_score`，传同样的字符串指针，返回一个数。
+空话检查换个函数名：`callJson('tiny34k_firstline_json', 一句话)` 返回 `{score, band}`，候选首行逐条打分自己排序。只要分数不要明细的用 `tiny34k_firstline_score`、`tiny34k_deai_score`，传同样的字符串指针返回一个数。
+
+不想依赖 CDN 的，[下载 tiny34k.wasm](https://github.com/tiny34k/tiny34k/releases/latest/download/tiny34k.wasm) 放自己站上，fetch 地址换成相对路径。页面要在 https 或 localhost 打开，本地双击 file:// 打开 fetch 会被浏览器拦。Node 里也能跑，fetch 换成读文件。
 
 ## 自己编
 
