@@ -185,8 +185,11 @@ def head_extract(url, section):
     # webxtract 0.0.6 权重内嵌解析器 JS，不再读 tiny.bin；
     # model.bin 的 extract 段保留兼容旧版解析器，新版不用。
     idx = cache / "index.js"
-    if not idx.exists() or idx.stat().st_size != (dist / "index.js").stat().st_size:
-        idx.write_bytes((dist / "index.js").read_bytes())
+    # 作者阈值 0.5→0.3 是我们的优化（arXiv 作者恢复、无误报，见 gen_assets.py）
+    patched = (dist / "index.js").read_bytes().replace(
+        b"p=u.filter(k=>k.p>=.5)", b"p=u.filter(k=>k.p>=.3)")
+    if not idx.exists() or idx.read_bytes() != patched:
+        idx.write_bytes(patched)
     runner = cache / "run.mjs"
     runner_src = (
         "import {extract} from './index.js'\n"

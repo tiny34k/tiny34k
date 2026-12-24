@@ -31,6 +31,12 @@ else:
     assert names, "brotli import 没找到，解析器版本变了"
     src = re.sub(r'import\{brotliDecompressSync as \w+\}from"node:zlib";?', "", src)
     src = re.sub(r'import\{[^}]*\}from"node:[^"]*";?', "", src)
+    # 我们的优化（2026-12-24，12 页实测）：作者阈值 0.5→0.3。
+    # 上游 0.5 把 arXiv 作者全滤掉，0.3 恢复 6/10 与 8/8 且顺序格式正确，
+    # 其余 10 页无误报。正文阈值试过 0.45–0.65，0.55 起丢正文（黎曼条目
+    # 丢引言段），上游 0.5 已调好，不动。
+    assert src.count('p=u.filter(k=>k.p>=.5)') == 1, "作者阈值点没找到"
+    src = src.replace('p=u.filter(k=>k.p>=.5)', 'p=u.filter(k=>k.p>=.3)')
     shim = "".join(f"var {n}=Ji;" for n in names)
     m = re.search(r'export\{[^}]*?(\w+) as extract[^}]*\};?', src)
     assert m, "export extract 没找到，解析器版本变了"
