@@ -124,8 +124,10 @@ Python 版用法见上面下载一节。
 
 抽正文的 HTML 解析器来自 [webxtract](https://github.com/taehnkim/webxtract)（MIT），判块权重改过，阈值 0.49 调到 0.55。解析器以 JS 形式内嵌，由 V8 执行；打分和查味是原生 Rust。
 
-分数是规则口径，不是作者鉴定。空话检查 89 分「刚好」、8 分「太空」；AI味 50 分以上有味，70 分以上重灾区。
+分数是规则口径，不是作者鉴定。空话检查 89 分「刚好」、17 分「太空」；AI味 50 分以上有味，70 分以上重灾区。
 
 ## 许可
 
 MIT，见 `LICENSE`。webxtract 部分见 `LICENSE-webxtract` 和 `THIRD_PARTY_LICENSES.txt`。
+
+构建与发布由 tiny34k-builder[bot] 触发。
