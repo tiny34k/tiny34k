@@ -79,3 +79,20 @@ pub extern "C" fn tiny34k_free_string(ptr: *mut c_char) {
         unsafe { drop(CString::from_raw(ptr)) };
     }
 }
+
+/// 给 WASM/FFI 调用方分配缓冲区写输入字符串。len 为字节数。
+#[no_mangle]
+pub extern "C" fn tiny34k_alloc(len: usize) -> *mut u8 {
+    let mut buf = Vec::<u8>::with_capacity(len);
+    let ptr = buf.as_mut_ptr();
+    std::mem::forget(buf);
+    ptr
+}
+
+/// 释放 tiny34k_alloc 分配的缓冲区，len 须与分配时一致。
+#[no_mangle]
+pub extern "C" fn tiny34k_dealloc(ptr: *mut u8, len: usize) {
+    if !ptr.is_null() {
+        unsafe { drop(Vec::from_raw_parts(ptr, 0, len)) };
+    }
+}

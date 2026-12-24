@@ -5,10 +5,68 @@ body{margin:0;padding:24px;font-family:sans-serif;background:#fafafa;color:#222;
 h1{font-size:22px}h2{font-size:16px;margin:28px 0 8px}p{color:#444;font-size:15px}
 pre{background:#f0f0f0;padding:12px;border-radius:8px;overflow-x:auto;font-size:13px;line-height:1.5}
 table{border-collapse:collapse;font-size:14px}td,th{border:1px solid #ddd;padding:6px 12px;text-align:left}
+textarea{width:100%;box-sizing:border-box;padding:10px;font-size:15px;line-height:1.6;border:1px solid #ccc;border-radius:8px;font-family:sans-serif}
+.out{background:#fff;border:1px solid #e3e3e3;border-radius:8px;padding:10px 12px;margin:8px 0 18px;font-size:15px}
+.row{display:flex;gap:10px;align-items:baseline;padding:3px 0}
+.score{font-size:20px;font-weight:700;min-width:44px;text-align:right}
+.band{color:#888;min-width:52px}
+.hit{color:#555;font-size:14px;padding:2px 0 2px 54px}
 </style></head><body>
 <h1>Tiny34K</h1>
 <p>34KB，网页抽正文，文章查AI味，帮忙写文案。一个 34,836 字节的模型文件，三件事：给网址抽正文，给一句话打具体度分，给一段文案查套话并标改法。</p>
 <p>34KB 说的是模型权重。Python 版就是 model.py 加 model.bin，没有打包引擎，最接近 34KB 本身。其他版本是集成版：桌面二进制把权重、解析器和 V8 引擎全打进一个文件，下载就能跑，53.7 MB 里 99.6% 是 V8 引擎，模型部分还是那 34KB；iOS 的 XCFramework 含 Rust 运行时和权重。</p>
+<h2>在线试</h2>
+<p>下面跑的是真模型，Rust 编译的 WASM 版，权重嵌在里面，浏览器本地算，不上传文字。空话检查和查AI味和桌面版同分。抽正文要联网抓页面，网页版没有，下载集成版用。</p>
+<p><b>候选首行排名</b>，一行一条，边改边排：</p>
+<textarea id="cands" rows="6">在当今快速发展的时代
+她离1969年登月1999年，离金字塔建成2530年
+1932年，澳大利亚军队向鸸鹋开战，报告说打死986只后撤退
+30轮循环，一段DNA扩增10亿倍，1983年穆利斯想出来的
+哈代坐出租车去看拉马努金，车牌1729，他说这数没意思</textarea>
+<div id="rank" class="out">模型加载中……</div>
+<p><b>查AI味</b>，贴一段文案：</p>
+<textarea id="body" rows="4">值得注意的是，在当今快速发展的时代，我们需要深入探讨如何赋能。综上所述，这意味着只有不断提升核心竞争力，才能实现高质量发展。</textarea>
+<div id="deai" class="out">模型加载中……</div>
+<script>
+let E=null,MEM=null;
+async function init(){
+  try{
+    const r=await fetch('tiny34k.wasm');
+    const {instance}=await WebAssembly.instantiate(await r.arrayBuffer(),{});
+    E=instance.exports;MEM=E.memory;update();
+  }catch(err){
+    document.getElementById('rank').textContent='模型没加载出来，刷新试试。';
+    document.getElementById('deai').textContent='';
+  }
+}
+function callJson(fn,text){
+  const enc=new TextEncoder().encode(text+'\0');
+  const ptr=E.tiny34k_alloc(enc.length);
+  new Uint8Array(MEM.buffer,ptr,enc.length).set(enc);
+  const out=E[fn](ptr);
+  E.tiny34k_dealloc(ptr,enc.length);
+  const buf=new Uint8Array(MEM.buffer);let end=out;while(buf[end])end++;
+  const s=new TextDecoder().decode(buf.slice(out,end));
+  E.tiny34k_free_string(out);
+  return JSON.parse(s);
+}
+function esc(s){return s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function update(){
+  if(!E)return;
+  const lines=document.getElementById('cands').value.split('\n').map(s=>s.trim()).filter(Boolean);
+  const scored=lines.map(t=>({t,...callJson('tiny34k_firstline_json',t)})).sort((a,b)=>b.score-a.score);
+  document.getElementById('rank').innerHTML=scored.map((r,i)=>
+    `<div class="row"><span class="score">${r.score}</span><span class="band">${esc(r.band)}</span><span>${esc(r.t)}</span></div>`).join('')||'写几条候选首行，一行一条。';
+  const body=document.getElementById('body').value;
+  const d=callJson('tiny34k_deai_json',body);
+  let html=`<div class="row"><span class="score">${d.score}</span><span class="band">${esc(d.band)}</span><span>${d.n_chars}字，命中${d.hits.length}处</span></div>`;
+  html+=d.hits.map(h=>`<div class="hit">「${esc(h.text)}」${esc(h.cat)} · 等级${h.grade} → ${esc(h.advice)}</div>`).join('');
+  document.getElementById('deai').innerHTML=html;
+}
+document.getElementById('cands').addEventListener('input',update);
+document.getElementById('body').addEventListener('input',update);
+init();
+</script>
 <h2>下载</h2>
 <p>
 Python 版，34KB 本体，两个文件放同一目录，空话检查和查AI味零依赖，抽正文需 npm install webxtract 加 node 或 bun：<br>
