@@ -105,3 +105,34 @@ jobs:
         with:
           name: tiny34k-ios-xcframework
           path: dist/
+
+  release:
+    needs: [desktop, ios]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: Zip release assets
+        run: |
+          mkdir -p dist python-pkg
+          for d in artifacts/*/; do
+            name=$(basename "$d")
+            (cd "$d" && zip -qr "../../dist/$name.zip" .)
+          done
+          cp model.py model.bin README.md LICENSE python-pkg/
+          (cd python-pkg && zip -qr ../dist/tiny34k-python.zip .)
+          cp tiny34k.wasm dist/
+          ls -la dist/
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: Latest build
+          body: |
+            自动构建的最新版。Python 版是 34KB 本体，其他是集成版。
+            Linux x86_64/arm64、macOS arm64/x86_64、Windows x86_64 二进制，iOS XCFramework，WASM。
+          files: dist/*
+          make_latest: true

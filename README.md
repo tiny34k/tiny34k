@@ -29,7 +29,9 @@ python3 model.py --task extract <URL>
 集成版，下载就能跑，不装任何运行时：
 
 - [tiny-v8](https://github.com/tiny34k/tiny34k/raw/main/tiny-v8)：Linux x86_64 单二进制，下载后 `chmod +x tiny-v8` 直接跑
-- 其他平台去仓库 Actions 页下载自动构建产物，见下面平台表
+- [最新版全部产物](https://github.com/tiny34k/tiny34k/releases/latest)：自动构建，每次代码推送更新
+  - [Linux x86_64](https://github.com/tiny34k/tiny34k/releases/latest/download/tiny-v8-linux-x86_64.zip) · [Linux arm64](https://github.com/tiny34k/tiny34k/releases/latest/download/tiny-v8-linux-arm64.zip) · [macOS arm64](https://github.com/tiny34k/tiny34k/releases/latest/download/tiny-v8-macos-arm64.zip) · [macOS x86_64](https://github.com/tiny34k/tiny34k/releases/latest/download/tiny-v8-macos-x86_64.zip) · [Windows x86_64](https://github.com/tiny34k/tiny34k/releases/latest/download/tiny-v8-windows-x86_64.zip)
+  - [iOS XCFramework](https://github.com/tiny34k/tiny34k/releases/latest/download/tiny34k-ios-xcframework.zip) · [Python 版打包](https://github.com/tiny34k/tiny34k/releases/latest/download/tiny34k-python.zip) · [WASM](https://github.com/tiny34k/tiny34k/releases/latest/download/tiny34k.wasm)
 
 ## 用法
 
@@ -81,7 +83,7 @@ echo "一段文案……" | ./tiny-v8 --task deai -   # stdin
 
 ## 平台
 
-每次推送，GitHub Actions 自动构建并打包，产物在仓库 Actions 页下载：
+每次代码推送，GitHub Actions 自动构建并发布到 [最新版](https://github.com/tiny34k/tiny34k/releases/latest)，直接下载，不用登录：
 
 | 平台 | 产物 | 三个任务 |
 |---|---|---|
@@ -107,7 +109,7 @@ JSON 版返回的字符串用完调 `tiny34k_free_string` 释放。
 bash rust-v8/build.sh
 ```
 
-产物 `tiny-v8`。不想自己编的，去仓库 Actions 页下载自动构建的产物，桌面五种架构加 iOS XCFramework 每次推送自动编，冒烟测试过了才打包。改权重先在 Python 版 `model.py` 试，试好把新 `model.bin` 放回仓库根目录，`gen_assets.py` 会拆段生成嵌入资产，再重编。
+产物 `tiny-v8`。不想自己编的，去最新版页下载自动构建的产物，桌面五种架构加 iOS XCFramework 每次代码推送自动编，冒烟测试过了才打包发布。改权重先在 Python 版 `model.py` 试，试好把新 `model.bin` 放回仓库根目录，`gen_assets.py` 会拆段生成嵌入资产，再重编。
 
 Python 版用法见上面下载一节。
 
