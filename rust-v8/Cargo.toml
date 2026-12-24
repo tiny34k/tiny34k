@@ -1,0 +1,18 @@
+[package]
+name = "tiny-v8"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+fancy-regex = "*"
+v8 = "*"
+ureq = { version = "*", features = ["gzip", "platform-verifier"] }
+brotli = "*"
+serde_json = "*"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"

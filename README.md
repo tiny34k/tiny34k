@@ -1,0 +1,62 @@
+# Tiny34K · 34KB，网页抽正文，文章查AI味，帮忙写文案
+
+一个 34,836 字节的模型文件，三件事：
+
+- **抽正文**：给网址，抽出标题、作者、日期和正文，判块权重 33,894 B
+- **空话检查**：给一句话打具体度分，0 到 100，太空、刚好、过载，641 B
+- **查AI味**：中英套话词组加碎片检测，标出命中处并给改法，15,200 B
+
+三段合计 49,735 B，lzma 分段压缩进 `model.bin` 是 34,836 B，省 30%。省的是压缩，不是砍权重，解压后三段与原文件逐字节一致，分数不退。
+
+正式入口是 Rust 加内嵌 V8 的单二进制 `tiny-v8`，权重和解析器都嵌在里面，不调用任何外部运行时。53.7 MB 里 99.6% 是 V8 引擎，模型本身还是 34KB。
+
+## 下载
+
+- [tiny-v8](https://github.com/tiny34k/tiny34k/raw/main/tiny-v8)：Linux x86_64 单二进制，下载后 `chmod +x tiny-v8` 直接跑
+- [model.bin](https://github.com/tiny34k/tiny34k/raw/main/model.bin)：34,836 字节权重本体
+- 源码在本仓库，Mac 和 Windows 按下面方法自己编
+
+## 用法
+
+```bash
+./tiny-v8 --task extract <URL>            # 抽正文
+./tiny-v8 --task extract <URL> --json     # JSON 输出
+./tiny-v8 --task firstline --rank "候选一" "候选二" "候选三"   # 批量打分排名
+./tiny-v8 --task deai "一段文案……"        # 查AI味
+echo "一段文案……" | ./tiny-v8 --task deai -   # stdin
+```
+
+退出码：0 成功，2 正文太短（小于 200 字，建议回退浏览器），1 用法或抓取错误。
+
+实测：arXiv 论文全文 39,170 字，含网络 2.26 秒一次拿完；空话检查和查AI味 12 到 17 毫秒出分。「哈代坐出租车去看拉马努金，车牌1729，他说这数没意思」89 分刚好，「在当今快速发展的时代」15 分太空。
+
+它只打分、查味、抽正文，不生成文案。写文案的用法是备十几条候选首行，它批量排名，人挑分高的写正文，正文再过一遍查AI味。它是裁判，不是作者。
+
+## 自己编
+
+需要 Rust 工具链。V8 官方有各平台预编译库，源码在目标机器上直接编最稳：
+
+```bash
+bash rust-v8/build.sh
+```
+
+产物 `tiny-v8`。改权重先在 Python 版 `model.py` 试，试好把新 `model.bin` 放回仓库根目录，`gen_assets.py` 会拆段生成嵌入资产，再重编。
+
+Python 版用法相同：`python3 model.py --task extract <URL>`，抽正文需要 `npm install webxtract` 提供解析器。
+
+## 结构
+
+| 段 | 能力 | 大小 |
+|---|---|---|
+| extract | 判块抽正文，10 组 GBDT | 33,894 B |
+| firstline | 句子具体度，9 棵决策树 | 641 B |
+| deai | 去AI味，树加 260 词组加 1,689 碎片 | 15,200 B |
+| model.bin | lzma 分段容器 | 34,836 B |
+
+抽正文的 HTML 解析器来自 [webxtract](https://github.com/taehnkim/webxtract)（MIT），判块权重改过，阈值 0.49 调到 0.55。解析器以 JS 形式内嵌，由 V8 执行；打分和查味是原生 Rust。
+
+分数是规则口径，不是作者鉴定。空话检查 89 分「刚好」、8 分「太空」；AI味 50 分以上有味，70 分以上重灾区。
+
+## 许可
+
+MIT，见 `LICENSE`。webxtract 部分见 `LICENSE-webxtract` 和 `THIRD_PARTY_LICENSES.txt`。
