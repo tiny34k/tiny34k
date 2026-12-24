@@ -71,20 +71,44 @@ document.getElementById('body').addEventListener('input',update);
 init();
 </script>
 <h2>下载</h2>
-<p>
-Python 版，34KB 本体，两个文件放同一目录，空话检查和查AI味零依赖，抽正文需 npm install webxtract 加 node 或 bun：<br>
+<p>最新版在这里，自动构建直接下载，不用登录：<a href="https://github.com/tiny34k/tiny34k/releases/latest">https://github.com/tiny34k/tiny34k/releases/latest</a></p>
+<p>Python 版，34KB 本体，两个文件放同一目录，空话检查和查AI味零依赖，抽正文需 npm install webxtract 加 node 或 bun：<br>
+<a href="https://github.com/tiny34k/tiny34k/releases/latest/download/tiny34k-python.zip">tiny34k-python.zip</a>（model.py 加 model.bin），或单独下
 <a href="https://github.com/tiny34k/tiny34k/raw/main/model.py">model.py</a>（入口，14KB，只用标准库）加
-<a href="https://github.com/tiny34k/tiny34k/raw/main/model.bin">model.bin</a>（34,836 字节权重）<br>
-集成版，下载就能跑：<br>
-<a href="https://github.com/tiny34k/tiny34k/raw/main/tiny-v8">tiny-v8</a>（53.7 MB，Linux x86_64 单二进制，下载后 chmod +x 直接跑）<br>
-<a href="https://github.com/tiny34k/tiny34k/releases/latest">最新版全部产物</a>（自动构建直接下载：<a href="https://github.com/tiny34k/tiny34k/releases/latest/download/tiny-v8-linux-x86_64.zip">Linux x86_64</a>、<a href="https://github.com/tiny34k/tiny34k/releases/latest/download/tiny-v8-linux-arm64.zip">Linux arm64</a>、<a href="https://github.com/tiny34k/tiny34k/releases/latest/download/tiny-v8-macos-arm64.zip">macOS arm64</a>、<a href="https://github.com/tiny34k/tiny34k/releases/latest/download/tiny-v8-macos-x86_64.zip">macOS x86_64</a>、<a href="https://github.com/tiny34k/tiny34k/releases/latest/download/tiny-v8-windows-x86_64.zip">Windows</a>、<a href="https://github.com/tiny34k/tiny34k/releases/latest/download/tiny34k-ios-xcframework.zip">iOS XCFramework</a>、<a href="https://github.com/tiny34k/tiny34k/releases/latest/download/tiny34k-python.zip">Python 打包</a>、<a href="https://github.com/tiny34k/tiny34k/releases/latest/download/tiny34k.wasm">WASM</a>）<br>
-<a href="https://github.com/tiny34k/tiny34k">GitHub 仓库</a>（Rust 源码、Python 版、构建脚本）
-</p>
+<a href="https://github.com/tiny34k/tiny34k/raw/main/model.bin">model.bin</a>（34,836 字节权重）</p>
+<p>集成版，下载就能跑，不装任何运行时：<br>
+<a href="https://github.com/tiny34k/tiny34k/releases/latest/download/tiny-v8-linux-x86_64.zip">Linux x86_64</a> ·
+<a href="https://github.com/tiny34k/tiny34k/releases/latest/download/tiny-v8-linux-arm64.zip">Linux arm64</a> ·
+<a href="https://github.com/tiny34k/tiny34k/releases/latest/download/tiny-v8-macos-arm64.zip">macOS arm64</a> ·
+<a href="https://github.com/tiny34k/tiny34k/releases/latest/download/tiny-v8-macos-x86_64.zip">macOS x86_64</a> ·
+<a href="https://github.com/tiny34k/tiny34k/releases/latest/download/tiny-v8-windows-x86_64.zip">Windows x86_64</a> ·
+<a href="https://github.com/tiny34k/tiny34k/releases/latest/download/tiny34k-ios-xcframework.zip">iOS XCFramework</a> ·
+<a href="https://github.com/tiny34k/tiny34k/releases/latest/download/tiny34k.wasm">WASM</a><br>
+<a href="https://github.com/tiny34k/tiny34k">GitHub 仓库</a>（Rust 源码、Python 版、构建脚本）</p>
 <h2>用法</h2>
 <pre>./tiny-v8 --task extract &lt;URL&gt;            # 抽正文
 ./tiny-v8 --task firstline --rank "候选一" "候选二"   # 候选首行批量排名
-./tiny-v8 --task deai "一段文案……"        # 查AI味</pre>
-<p>实测：arXiv 论文全文 39,170 字，含网络 2.26 秒一次拿完；打分和查味 12 到 17 毫秒。它只打分、查味、抽正文，不生成文案，也不提供素材，素材和候选首行自己备，它批量排名挑空话，正文再过查AI味。它是裁判，不是作者。抽正文可以帮着攒素材，给网址抽干净文本存下来。</p>
+./tiny-v8 --task deai "一段文案……"        # 查AI味
+
+python3 model.py --task firstline --rank "候选一" "候选二"   # Python 版，零依赖
+python3 model.py --task deai "一段文案……"
+npm install webxtract   # Python 版抽正文才需要，另需 node 或 bun
+python3 model.py --task extract &lt;URL&gt;</pre>
+<p>实测：arXiv 论文全文 39,170 字，含网络 2.26 秒一次拿完；打分和查味 12 到 17 毫秒。退出码 0 成功，2 正文太短建议回退浏览器，1 用法或抓取错误。</p>
+<h2>写文案怎么用</h2>
+<p>它只打分、查味、抽正文，不生成文案，也不提供素材。素材得自己备：真实故事、具体数据、亲身经历，这些它编不出来。流程：备素材，有网址的用抽正文把干净文本抽下来存着攒成素材库；拿素材写十几条候选首行；它批量排名，挑分高又不失真的；正文写完过查AI味，命中处标位置给改法，改到 20 分以下基本是人话。它是裁判，不是作者。</p>
+<p>五条示例的首行，分数就是上面演示框里排的：1729 那句 89 分，DNA 扩增 64 分，鸸鹋战争 62 分，莱斯特城 60 分，克利奥帕特拉 59 分，空话句「在当今快速发展的时代」17 分垫底。五条全文在仓库 README 里。</p>
+<h2>平台</h2>
+<table>
+<tr><th>平台</th><th>产物</th><th>三个任务</th></tr>
+<tr><td>Linux x86_64 / arm64</td><td>tiny-v8 二进制</td><td>全</td></tr>
+<tr><td>macOS arm64 / x86_64</td><td>tiny-v8 二进制</td><td>全</td></tr>
+<tr><td>Windows x86_64</td><td>tiny-v8.exe</td><td>全</td></tr>
+<tr><td>iOS 真机 arm64 + 模拟器</td><td>Tiny34K.xcframework</td><td>空话检查、查AI味</td></tr>
+<tr><td>浏览器</td><td>tiny34k.wasm，就是上面演示跑的</td><td>空话检查、查AI味</td></tr>
+<tr><td>Python</td><td>model.py + model.bin</td><td>全，抽正文需 webxtract</td></tr>
+</table>
+<p>iOS 不许 JIT，内嵌 V8 跑不起来，所以 iOS 库不带抽正文。用法：XCFramework 拖进 Xcode 工程，头文件加进 bridging header，Swift 直接调 tiny34k_firstline_score 和 tiny34k_deai_json。</p>
 <h2>结构</h2>
 <table>
 <tr><th>段</th><th>能力</th><th>大小</th></tr>
@@ -93,5 +117,5 @@ Python 版，34KB 本体，两个文件放同一目录，空话检查和查AI味
 <tr><td>deai</td><td>去AI味，260 词组加 1,689 碎片</td><td>15,200 B</td></tr>
 <tr><td>model.bin</td><td>lzma 分段容器</td><td>34,836 B</td></tr>
 </table>
-<p>抽正文解析器来自 webxtract（MIT），判块权重改过。分数是规则口径，不是作者鉴定。本项目 MIT 许可。</p>
+<p>三段合计 49,735 B，压缩进 model.bin 是 34,836 B，省的是压缩不是砍权重。抽正文解析器来自 webxtract（MIT），判块权重改过。分数是规则口径，不是作者鉴定。本项目 MIT 许可。</p>
 </body></html>
