@@ -5,6 +5,8 @@ body{margin:0;padding:24px;font-family:sans-serif;background:#fafafa;color:#222;
 h1{font-size:22px}h2{font-size:16px;margin:28px 0 8px}p{color:#444;font-size:15px}
 pre{background:#f0f0f0;padding:12px;border-radius:8px;overflow-x:auto;font-size:13px;line-height:1.5}
 table{border-collapse:collapse;font-size:14px}td,th{border:1px solid #ddd;padding:6px 12px;text-align:left}
+@font-face{font-family:"DeAI Mark";src:url("https://cdn.jsdelivr.net/gh/deai-mark/deai-mark@main/DeAI-Mark.woff2") format("woff2");font-display:swap}
+#body{font-family:"DeAI Mark",sans-serif}
 textarea{width:100%;box-sizing:border-box;padding:10px;font-size:15px;line-height:1.6;border:1px solid #ccc;border-radius:8px;font-family:sans-serif}
 .out{background:#fff;border:1px solid #e3e3e3;border-radius:8px;padding:10px 12px;margin:8px 0 18px;font-size:15px}
 .row{display:flex;gap:10px;align-items:baseline;padding:3px 0}
@@ -27,6 +29,7 @@ textarea{width:100%;box-sizing:border-box;padding:10px;font-size:15px;line-heigh
 <p><b>查AI味</b>，贴一段文案：</p>
 <textarea id="body" rows="4">值得注意的是，在当今快速发展的时代，我们需要深入探讨如何赋能。综上所述，这意味着只有不断提升核心竞争力，才能实现高质量发展。</textarea>
 <div id="deai" class="out">模型加载中……</div>
+<p>上面这个输入框用的是 DeAI Mark 字体，边打字边给套话词组画波浪线，红的粗、橙的中、黄的细，不用等检测出分。字体下载和演示：<a href="https://deai-mark.github.io/deai-mark/">https://deai-mark.github.io/deai-mark/</a></p>
 <script>
 let E=null,MEM=null;
 async function init(){
