@@ -70,3 +70,6 @@ function URL(url, base) {
   this.href = this.origin + this.pathname + this.search + this.hash;
 }
 URL.prototype.toString = function () { return this.href; };
+var performance = { now: function () { return Date.now(); } };
+function TextEncoder() {}
+TextEncoder.prototype.encode = function (s) { return Buffer.from(String(s)); };

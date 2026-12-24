@@ -179,16 +179,14 @@ def head_extract(url, section):
     dist = next((c for c in candidates if (c / "index.js").exists()), None)
     if dist is None:
         return {"error": "抽正文需要 webxtract 解析器：在 model.py 所在目录运行 "
-                "npm install webxtract，并装好 node 或 bun；"
+                "npm install webxtract@0.0.6，并装好 node 或 bun；"
                 "或用 TINY34K_WEBXTRACT_DIST 指定解析器 dist 目录。"
                 "空话检查和查AI味不需要这一步。"}, 1
-    # 运行时代码（HTML解析+特征）从原包拷，权重只用 model.bin 里的段
+    # webxtract 0.0.6 权重内嵌解析器 JS，不再读 tiny.bin；
+    # model.bin 的 extract 段保留兼容旧版解析器，新版不用。
     idx = cache / "index.js"
     if not idx.exists() or idx.stat().st_size != (dist / "index.js").stat().st_size:
         idx.write_bytes((dist / "index.js").read_bytes())
-    tiny = cache / "tiny.bin"
-    if not tiny.exists() or tiny.read_bytes() != section:
-        tiny.write_bytes(section)
     runner = cache / "run.mjs"
     runner_src = (
         "import {extract} from './index.js'\n"
@@ -198,10 +196,15 @@ def head_extract(url, section):
         "headers:{'user-agent':'Mozilla/5.0 (compatible; webxtract-local/1.0)'}})\n"
         "if(!res.ok){console.error('HTTP '+res.status);process.exit(1)}\n"
         "const html=await res.text();const t0=performance.now()\n"
-        "const r=await extract(html,{url})\n"
+        "const r=await extract(html,{url,formats:['text','markdown']})\n"
+        "let authors=r.authors||[]\n"
+        "if(!authors.length){authors=[...html.matchAll(/<meta[^>]+name=[\x22']citation_author[\x22'][^>]+content=[\x22']([^\x22']+)[\x22']/gi)].map(m=>m[1])}\n"
         "console.log(JSON.stringify({title:r.title||null,"
-        "authors:r.authors||[],publishedAt:r.publishedAt||null,"
-        "isArticle:!!r.isArticle,bodyChars:(r.bodyText||'').trim().length,"
+        "authors,publishedAt:r.publishedAt||null,"
+        "isArticle:!!r.isArticle,language:r.language||null,"
+        "confidence:r.bodyConfidence??null,images:(r.images||[]).length,"
+        "bodyChars:(r.bodyText||'').trim().length,"
+        "markdownChars:(r.markdown||'').length,markdown:r.markdown||'',"
         "ms:Math.round(performance.now()-t0),body:(r.bodyText||'').trim()}))\n")
     if not runner.exists() or runner.read_text() != runner_src:
         runner.write_text(runner_src)
@@ -232,7 +235,7 @@ def first_line_of(text, title=None):
     return ""
 
 
-def run(task, source, max_chars=0):
+def run(task, source, max_chars=0, markdown=False):
     sections, manifest = load_sections()
     report = {"task": task, "source": source,
               "model": "model.bin TMU1",
@@ -247,7 +250,8 @@ def run(task, source, max_chars=0):
         report["extract"] = meta
         if code == 1 or task == "extract":
             report["body_chars"] = len(text)
-            report["body"] = text[:max_chars] if max_chars > 0 else text
+            shown = meta.get("markdown", "") if markdown else text
+            report["body"] = shown[:max_chars] if max_chars > 0 else shown
             report["body_preview"] = text[:200]
             return report, code
     elif task == "extract":
@@ -317,6 +321,7 @@ if __name__ == "__main__":
     as_json = "--json" in args
     both = "--both" in args
     rank = "--rank" in args
+    markdown = "--markdown" in args
     max_chars = 0
     if "--max" in args:
         i = args.index("--max")
@@ -325,7 +330,7 @@ if __name__ == "__main__":
         except (IndexError, ValueError):
             print(__doc__); sys.exit(1)
         args = args[:i] + args[i + 2:]
-    args = [a for a in args if a not in ("--json", "--both", "--rank")]
+    args = [a for a in args if a not in ("--json", "--both", "--rank", "--markdown")]
     if task not in ("all", "extract", "firstline", "deai"):
         print(__doc__); sys.exit(1)
     if rank:
@@ -346,7 +351,7 @@ if __name__ == "__main__":
     if not args:
         print(__doc__); sys.exit(1)
     source = sys.stdin.read() if args == ["-"] else " ".join(args)
-    report, code = run(task, source.strip(), max_chars=max_chars)
+    report, code = run(task, source.strip(), max_chars=max_chars, markdown=markdown)
     if both:
         print(human(report)); print("---JSON---")
         print(json.dumps(report, ensure_ascii=False, indent=2))

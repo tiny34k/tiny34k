@@ -72,7 +72,7 @@ init();
 </script>
 <h2>下载</h2>
 <p>最新版在这里，自动构建直接下载，不用登录：<a href="https://github.com/tiny34k/tiny34k/releases/latest">https://github.com/tiny34k/tiny34k/releases/latest</a></p>
-<p>Python 版，34KB 本体，两个文件放同一目录，空话检查和查AI味零依赖，抽正文需 npm install webxtract 加 node 或 bun：<br>
+<p>Python 版，34KB 本体，两个文件放同一目录，空话检查和查AI味零依赖，抽正文需 npm install webxtract@0.0.6 加 node 或 bun：<br>
 <a href="https://github.com/tiny34k/tiny34k/releases/latest/download/tiny34k-python.zip">tiny34k-python.zip</a>（model.py 加 model.bin），或单独下
 <a href="https://github.com/tiny34k/tiny34k/raw/main/model.py">model.py</a>（入口，14KB，只用标准库）加
 <a href="https://github.com/tiny34k/tiny34k/raw/main/model.bin">model.bin</a>（34,836 字节权重）</p>
@@ -92,7 +92,7 @@ init();
 
 python3 model.py --task firstline --rank "候选一" "候选二"   # Python 版，零依赖
 python3 model.py --task deai "一段文案……"
-npm install webxtract   # Python 版抽正文才需要，另需 node 或 bun
+npm install webxtract@0.0.6   # Python 版抽正文才需要，另需 node 或 bun
 python3 model.py --task extract &lt;URL&gt;</pre>
 <p>实测：arXiv 论文全文 39,170 字，含网络 2.26 秒一次拿完；打分和查味 12 到 17 毫秒。退出码 0 成功，2 正文太短建议回退浏览器，1 用法或抓取错误。</p>
 <h2>写文案怎么用</h2>
@@ -118,5 +118,5 @@ python3 model.py --task extract &lt;URL&gt;</pre>
 <tr><td>deai</td><td>去AI味，260 词组加 1,689 碎片</td><td>15,200 B</td></tr>
 <tr><td>model.bin</td><td>lzma 分段容器</td><td>34,836 B</td></tr>
 </table>
-<p>三段合计 49,735 B，压缩进 model.bin 是 34,836 B，省的是压缩不是砍权重。抽正文解析器来自 webxtract（MIT），判块权重改过。分数是规则口径，不是作者鉴定。本项目 MIT 许可。</p>
+<p>三段合计 49,735 B，压缩进 model.bin 是 34,836 B，省的是压缩不是砍权重。抽正文解析器来自 webxtract 0.0.6（MIT），权重内嵌解析器，支持 --markdown 出 Markdown 正文。分数是规则口径，不是作者鉴定。本项目 MIT 许可。</p>
 </body></html>

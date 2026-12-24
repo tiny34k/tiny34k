@@ -22,7 +22,7 @@ Python 版，34KB 本体，两个文件放同一目录：
 ```bash
 python3 model.py --task firstline --rank "候选一" "候选二"   # 空话检查，零依赖
 python3 model.py --task deai "一段文案……"                    # 查AI味，零依赖
-npm install webxtract                                        # 抽正文才需要这一步，另需 node 或 bun
+npm install webxtract@0.0.6                                        # 抽正文才需要这一步，另需 node 或 bun
 python3 model.py --task extract <URL>
 ```
 
@@ -37,7 +37,8 @@ python3 model.py --task extract <URL>
 
 ```bash
 ./tiny-v8 --task extract <URL>            # 抽正文
-./tiny-v8 --task extract <URL> --json     # JSON 输出
+./tiny-v8 --task extract <URL> --json     # JSON 输出，含语言/置信度/图片数
+./tiny-v8 --task extract <URL> --markdown # 正文出 Markdown，公式保留 LaTeX
 ./tiny-v8 --task firstline --rank "候选一" "候选二" "候选三"   # 批量打分排名
 ./tiny-v8 --task deai "一段文案……"        # 查AI味
 echo "一段文案……" | ./tiny-v8 --task deai -   # stdin
@@ -156,12 +157,12 @@ Python 版用法见上面下载一节。
 
 | 段 | 能力 | 大小 |
 |---|---|---|
-| extract | 判块抽正文，10 组 GBDT | 33,894 B |
+| extract | 判块抽正文，webxtract 0.0.6 内嵌权重 29.5KB；model.bin 里旧段保留兼容 | 33,894 B |
 | firstline | 句子具体度，9 棵决策树 | 641 B |
 | deai | 去AI味，树加 260 词组加 1,689 碎片 | 15,200 B |
 | model.bin | lzma 分段容器 | 34,836 B |
 
-抽正文的 HTML 解析器来自 [webxtract](https://github.com/taehnkim/webxtract)（MIT），判块权重改过，阈值 0.49 调到 0.55。解析器以 JS 形式内嵌，由 V8 执行；打分和查味是原生 Rust。
+抽正文的 HTML 解析器来自 [webxtract](https://github.com/taehnkim/webxtract) 0.0.6（MIT），权重内嵌在解析器里，29.5KB、8 组决策树。model.bin 里的 extract 段是旧版 0.0.3 的权重，保留兼容，新版解析器不再读它。0.0.6 作者和日期弱于旧版，抽不到时用页面 meta（citation_author 等）兜底。解析器以 JS 形式内嵌，由 V8 执行；打分和查味是原生 Rust。
 
 分数是规则口径，不是作者鉴定。空话检查 89 分「刚好」、17 分「太空」；AI味 50 分以上有味，70 分以上重灾区。
 

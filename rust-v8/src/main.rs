@@ -14,6 +14,7 @@ struct Report {
     body: Option<String>,
     body_chars: usize,
     body_preview: String,
+    markdown_flag: bool,
 }
 
 fn first_line_of(text: &str, title: &Option<String>) -> String {
@@ -54,7 +55,7 @@ fn truncate_chars(s: &str, max: usize) -> String {
     }
 }
 
-fn run(task: &str, source: &str, max_chars: usize) -> (Report, i32) {
+fn run(task: &str, source: &str, max_chars: usize, markdown_flag: bool) -> (Report, i32) {
     let mut report = Report {
         task: task.to_string(),
         source: source.to_string(),
@@ -65,6 +66,7 @@ fn run(task: &str, source: &str, max_chars: usize) -> (Report, i32) {
         body: None,
         body_chars: 0,
         body_preview: String::new(),
+        markdown_flag,
     };
     let mut code = 0;
     let is_url = source.starts_with("http://") || source.starts_with("https://");
@@ -78,7 +80,12 @@ fn run(task: &str, source: &str, max_chars: usize) -> (Report, i32) {
         report.extract = Some(ex);
         if code == 1 || task == "extract" {
             report.body_chars = text.chars().count();
-            report.body = Some(truncate_chars(&text, max_chars));
+            let shown = if markdown_flag {
+                report.extract.as_ref().map(|e| e.markdown.clone()).unwrap_or_default()
+            } else {
+                text.clone()
+            };
+            report.body = Some(truncate_chars(&shown, max_chars));
             report.body_preview = text.chars().take(200).collect();
             return (report, code);
         }
@@ -89,6 +96,10 @@ fn run(task: &str, source: &str, max_chars: usize) -> (Report, i32) {
             published_at: None,
             is_article: false,
             body: String::new(),
+            markdown: String::new(),
+            language: None,
+            confidence: None,
+            images: 0,
             ms: 0,
             wall_ms: 0,
             error: Some("extract 任务需要 URL".to_string()),
@@ -211,6 +222,16 @@ fn report_json(r: &Report) -> String {
             ),
             format!("\"isArticle\":{}", ex.is_article),
             format!("\"bodyChars\":{}", ex.body.trim().chars().count()),
+            format!(
+                "\"language\":{}",
+                ex.language.as_ref().map(|t| json_escape(t)).unwrap_or("null".into())
+            ),
+            format!(
+                "\"confidence\":{}",
+                ex.confidence.map(json_num).unwrap_or("null".into())
+            ),
+            format!("\"images\":{}", ex.images),
+            format!("\"markdownChars\":{}", ex.markdown.chars().count()),
             format!("\"ms\":{}", ex.ms),
             format!("\"wall_ms\":{}", ex.wall_ms),
         ];
@@ -252,7 +273,7 @@ fn report_json(r: &Report) -> String {
     format!("{{{}}}", parts.join(","))
 }
 
-const USAGE: &str = "用法:\n  ./tiny-v8 <URL>\n  ./tiny-v8 --task deai \"一段文案……\"\n  ./tiny-v8 --task firstline [--rank] \"候选1\" \"候选2\" ...\n  ./tiny-v8 --task extract <url> [--json] [--max N]\n退出码: 0 成功; 2 正文<200字回退浏览器; 1 用法/抓取错误。";
+const USAGE: &str = "用法:\n  ./tiny-v8 <URL>\n  ./tiny-v8 --task deai \"一段文案……\"\n  ./tiny-v8 --task firstline [--rank] \"候选1\" \"候选2\" ...\n  ./tiny-v8 --task extract <url> [--json] [--markdown] [--max N]\n退出码: 0 成功; 2 正文<200字回退浏览器; 1 用法/抓取错误。";
 
 fn main() {
     let mut args: Vec<String> = std::env::args().skip(1).collect();
@@ -268,6 +289,7 @@ fn main() {
     let as_json = args.iter().any(|a| a == "--json");
     let both = args.iter().any(|a| a == "--both");
     let rank = args.iter().any(|a| a == "--rank");
+    let markdown_flag = args.iter().any(|a| a == "--markdown");
     let mut max_chars = 0usize;
     if let Some(i) = args.iter().position(|a| a == "--max") {
         match args.get(i + 1).and_then(|v| v.parse().ok()) {
@@ -279,7 +301,7 @@ fn main() {
         }
         args.drain(i..=i + 1);
     }
-    args.retain(|a| !["--json", "--both", "--rank"].contains(&a.as_str()));
+    args.retain(|a| !["--json", "--both", "--rank", "--markdown"].contains(&a.as_str()));
     if !["all", "extract", "firstline", "deai"].contains(&task.as_str()) {
         println!("{USAGE}");
         std::process::exit(1);
@@ -326,7 +348,7 @@ fn main() {
     } else {
         args.join(" ")
     };
-    let (report, code) = run(&task, source.trim(), max_chars);
+    let (report, code) = run(&task, source.trim(), max_chars, markdown_flag);
     if both {
         println!("{}", human(&report));
         println!("---JSON---");

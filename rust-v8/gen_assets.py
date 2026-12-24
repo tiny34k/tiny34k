@@ -25,17 +25,19 @@ if not parser_src.exists():
     src = None
 else:
     src = parser_src.read_text()
-    # 去掉 node import，垫片 prelude.js 提供 Ji/pc/Buffer/URL/atob
-    src, n = re.subn(r'import\{[^}]*\}from"node:[^"]*";?', "", src)
-    assert n == 2, f"node import 应为2处，实际{n}"
-    old = 'pc(new URL("./tiny.bin",import.meta.url))'
-    assert old in src, "tiny.bin 读取点没找到，解析器版本变了"
-    src = src.replace(old, 'Buffer.from(EXTRACT_B64,"base64")')
-    src, n = re.subn(r'export\{jt as ExtractError,yc as extract,Rf as extractMany,qi as modelVersion\};?',
-                     "globalThis.extract=yc;", src)
-    assert n == 1, f"export 应为1处，实际{n}"
-    (assets / "index.qjs").write_text((HERE / "prelude.js").read_text() + "\n" + src)
-    print("index.qjs", (assets / "index.qjs").stat().st_size)
+    # webxtract 0.0.6: 权重内嵌 JS，不再读 tiny.bin；node import 只有 brotli 解压，
+    # 垫片 prelude.js 提供 Ji/Buffer/URL/atob/performance/TextEncoder
+    names = re.findall(r'import\{brotliDecompressSync as (\w+)\}from"node:zlib";?', src)
+    assert names, "brotli import 没找到，解析器版本变了"
+    src = re.sub(r'import\{brotliDecompressSync as \w+\}from"node:zlib";?', "", src)
+    src = re.sub(r'import\{[^}]*\}from"node:[^"]*";?', "", src)
+    shim = "".join(f"var {n}=Ji;" for n in names)
+    m = re.search(r'export\{[^}]*?(\w+) as extract[^}]*\};?', src)
+    assert m, "export extract 没找到，解析器版本变了"
+    src = src.replace(m.group(0), f"globalThis.extract={m.group(1)};")
+    (assets / "index.qjs").write_text(
+        (HERE / "prelude.js").read_text() + "\n" + shim + "\n" + src)
+    print("index.qjs", (assets / "index.qjs").stat().st_size, "brotli names", names)
 
 words_path = HERE.parent / "bun/words.json"
 if not words_path.exists():
