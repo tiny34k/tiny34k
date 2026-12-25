@@ -1,116 +1,117 @@
-# Tiny34K · 原34KB现22.3KB，网页抽正文，文章查AI味，帮忙写文案
+# Tiny34K · was 34KB, now 22.3KB — extract article text, check AI flavor, help write copy
 
-一个 22,330 字节的模型文件，三件事：
+[中文版](README.zh.md)
 
-- **抽正文**：给网址，抽出标题、作者、日期和正文，判块权重 7,563 B
-- **空话检查**：给一句话打具体度分，0 到 100，太空、刚好、过载，641 B
-- **查AI味**：中英各 10,000 条套话检测（260 核心词组 + 181 模板乘领域词），标出命中处并给改法，23,456 B
+One 22,330-byte model file, three jobs:
 
-三段合计 31,660 B，lzma 分段压缩进 `model.bin` 是 22,330 B。名字里的 34K 是最早一版的大小。中间抽正文升 webxtract 0.0.6 后一度瘦到 18,757 B，这次查AI味扩到中英各 10,000 条后是 22,330 B。2 万条不逐条存：260 条核心词组逐条编，其余是 93 个中文模板乘 165 个领域词、88 个英文模板乘 194 个领域词，按模板骨架加领域槽查表匹配，任意领域填充都命中，实际匹配集大于 2 万条。不是 2 万条人工精选，这点说清。
+- **Extract**: give it a URL, get title, author, date and article text. Block-judging weights 7,563 B
+- **Concreteness check**: score one sentence 0 to 100 — too vague, just right, overloaded. 641 B
+- **AI-flavor check**: 10,000 cliché phrases each in Chinese and English (260 core phrases + 181 templates × domain words), hits marked with suggested fixes. 23,456 B
 
-先说清大小。说的是模型权重 `model.bin`，现在 22,330 字节。Python 版就是 `model.py` 加 `model.bin`，没有打包引擎，抽正文借 webxtract 的解析器，装了 Python 的机器直接跑，这版最接近模型本体。
+The three segments total 31,660 B; lzma-compressed per segment into `model.bin` they are 22,330 B. The 34K in the name is the size of the first version. Extraction later moved to webxtract 0.0.6 and the file shrank to 18,757 B; expanding the AI-flavor check to 10,000 phrases per language brought it to 22,330 B. The 20,000 phrases are not stored one by one: 260 core phrases are compiled individually, the rest are 93 Chinese templates × 165 domain words and 88 English templates × 194 domain words, matched by template skeleton plus domain slot, so any domain filling hits. The actual matching set is larger than 20,000. It is not 20,000 hand-picked phrases; that should be said plainly.
 
-其他版本是集成版。桌面二进制把权重、HTML 解析器和 V8 引擎全打进一个文件，不依赖任何外部运行时，下载就能跑，代价是 53.7 MB，其中 99.6% 是 V8 引擎，模型部分还是那 22.3KB。iOS 的 XCFramework 也是集成版，静态库里含 Rust 运行时和权重。
+First, the size. It refers to the model weights, `model.bin`, now 22,330 bytes. The Python version is just `model.py` plus `model.bin`, no bundled engine; extraction borrows webxtract's parser. It runs anywhere Python does and is closest to the model itself.
 
-## 下载
+The other versions are integrated builds. The desktop binary packs the weights, an HTML parser and the V8 engine into one file with no external runtime; download and run. The cost is 53.7 MB, 99.6% of it V8; the model part is still 22.3KB. The iOS XCFramework is also integrated, its static library containing the Rust runtime and weights.
 
-Python 版，模型本体，两个文件放同一目录：
+## Download
 
-- [model.py](https://github.com/tiny34k/tiny34k/raw/main/model.py)：入口，14KB，只用标准库
-- [model.bin](https://github.com/tiny34k/tiny34k/raw/main/model.bin)：22,330 字节权重
+Python version, the model itself, two files in one directory:
+
+- [model.py](https://github.com/tiny34k/tiny34k/raw/main/model.py): entry point, 14KB, standard library only
+- [model.bin](https://github.com/tiny34k/tiny34k/raw/main/model.bin): 22,330 bytes of weights
 
 ```bash
-python3 model.py --task firstline --rank "候选一" "候选二"   # 空话检查，零依赖
-python3 model.py --task deai "一段文案……"                    # 查AI味，零依赖
-npm install webxtract@0.0.6                                        # 抽正文才需要这一步，另需 node 或 bun
+python3 model.py --task firstline --rank "candidate one" "candidate two"   # concreteness, zero dependencies
+python3 model.py --task deai "some copy..."                                  # AI-flavor check, zero dependencies
+npm install webxtract@0.0.6                                                  # only for extraction; also needs node or bun
 python3 model.py --task extract <URL>
 ```
 
-集成版，下载就能跑，不装任何运行时：
+Integrated builds, download and run, no runtime to install:
 
-- [tiny-v8](https://github.com/tiny34k/tiny34k/raw/main/tiny-v8)：Linux x86_64 单二进制，下载后 `chmod +x tiny-v8` 直接跑
-- [最新版全部产物](https://github.com/tiny34k/tiny34k/releases/latest)：自动构建，每次代码推送更新
+- [tiny-v8](https://github.com/tiny34k/tiny34k/raw/main/tiny-v8): Linux x86_64 single binary; `chmod +x tiny-v8` and run
+- [All artifacts in the latest release](https://github.com/tiny34k/tiny34k/releases/latest): auto-built on every code push
   - [Linux x86_64](https://github.com/tiny34k/tiny34k/releases/latest/download/tiny-v8-linux-x86_64.zip) · [Linux arm64](https://github.com/tiny34k/tiny34k/releases/latest/download/tiny-v8-linux-arm64.zip) · [macOS arm64](https://github.com/tiny34k/tiny34k/releases/latest/download/tiny-v8-macos-arm64.zip) · [macOS x86_64](https://github.com/tiny34k/tiny34k/releases/latest/download/tiny-v8-macos-x86_64.zip) · [Windows x86_64](https://github.com/tiny34k/tiny34k/releases/latest/download/tiny-v8-windows-x86_64.zip)
-  - [iOS XCFramework](https://github.com/tiny34k/tiny34k/releases/latest/download/tiny34k-ios-xcframework.zip) · [Python 版打包](https://github.com/tiny34k/tiny34k/releases/latest/download/tiny34k-python.zip) · [WASM](https://github.com/tiny34k/tiny34k/releases/latest/download/tiny34k.wasm)
+  - [iOS XCFramework](https://github.com/tiny34k/tiny34k/releases/latest/download/tiny34k-ios-xcframework.zip) · [Python bundle](https://github.com/tiny34k/tiny34k/releases/latest/download/tiny34k-python.zip) · [WASM](https://github.com/tiny34k/tiny34k/releases/latest/download/tiny34k.wasm)
 
-## 用法
+## Usage
 
 ```bash
-./tiny-v8 --task extract <URL>            # 抽正文
-./tiny-v8 --task extract <URL> --json     # JSON 输出，含语言/置信度/图片数
-./tiny-v8 --task extract <URL> --markdown # 正文出 Markdown，公式保留 LaTeX
-./tiny-v8 --task firstline --rank "候选一" "候选二" "候选三"   # 批量打分排名
-./tiny-v8 --task deai "一段文案……"        # 查AI味
-echo "一段文案……" | ./tiny-v8 --task deai -   # stdin
+./tiny-v8 --task extract <URL>            # extract article text
+./tiny-v8 --task extract <URL> --json     # JSON output with language/confidence/image count
+./tiny-v8 --task extract <URL> --markdown # article as Markdown, formulas kept as LaTeX
+./tiny-v8 --task firstline --rank "candidate one" "candidate two" "candidate three"   # batch score and rank
+./tiny-v8 --task deai "some copy..."      # AI-flavor check
+echo "some copy..." | ./tiny-v8 --task deai -   # stdin
 ```
 
-退出码：0 成功，2 正文太短（小于 200 字，建议回退浏览器），1 用法或抓取错误。
+Exit codes: 0 success, 2 article too short (under 200 characters; fall back to a browser), 1 usage or fetch error.
 
-实测：arXiv 论文全文 39,170 字，含网络 2.26 秒一次拿完；空话检查和查AI味 12 到 17 毫秒出分。「哈代坐出租车去看拉马努金，车牌1729，他说这数没意思」89 分刚好，「在当今快速发展的时代」17 分太空。
+Measured: a full arXiv paper, 39,170 characters, in 2.26 seconds including network; concreteness and AI-flavor scores in 12 to 17 milliseconds. "Hardy took a taxi to see Ramanujan; the cab number was 1729, and he said it was dull" scores 89, just right. "In today's fast-paced world" scores 21, too vague.
 
-它只打分、查味、抽正文，不生成文案，也不提供素材。素材得自己备：真实故事、具体数据、亲身经历，这些它编不出来，编出来的首行分再高也是假的。
+It only scores, checks and extracts. It does not generate copy and does not supply material. Material is yours to gather: real stories, concrete numbers, first-hand experience. It cannot invent those, and an invented first line is fake however high it scores.
 
-写文案的流程是这样：
+The copywriting flow:
 
-1. 备素材。手头有网址的，用抽正文把干净文本抽下来存着，标题作者日期都在，攒成自己的素材库。
-2. 备候选。拿素材写十几条候选首行，句式随便换，数字和细节留住。
-3. 它排名。`--task firstline --rank` 批量打分，挑分高又不失真的那条。分数看的是具体度，空话句垫底，堆数字过载的也会标出来。
-4. 写正文，再过查AI味。命中套话的地方它标位置给改法，改完再查一遍，降到 20 分以下基本是人话。
+1. Gather material. For anything with a URL, extract the clean text and keep it, title, author and date included, as your own material library.
+2. Draft candidates. Write a dozen candidate first lines from the material; vary the phrasing, keep the numbers and details.
+3. Let it rank. `--task firstline --rank` scores them in batch; pick the high scorer that does not distort the facts. The score measures concreteness: empty phrases sink, number-stuffed lines get flagged as overloaded.
+4. Write the body, then run the AI-flavor check. Cliché hits come with positions and fixes; revise and re-check. Below 20 reads as human.
 
+Five examples; every first line went through ranking, every body through the AI-flavor check:
 
-五条示例，首行都过了排名，正文都过了查AI味：
-
-> 她离1969年登月1999年，离金字塔建成2530年。克利奥帕特拉死于公元前30年，吉萨大金字塔约公元前2560年建成，中间隔了约2530年。她死后约1999年，人类登上月球。算下来，她离登月比离金字塔建成近了500多年。我们总觉得古埃及是一个时代，其实金字塔建成时，埃及艳后还没出生，中间隔着的时间比她到今天还长。
+> Cleopatra lived 1,999 years before the moon landing and 2,530 years after the pyramids were built. She died in 30 BC; the Great Pyramid of Giza went up around 2560 BC, some 2,530 years earlier. About 1,999 years after her death, humans landed on the moon. She is closer to the moon landing than to the pyramid by over 500 years. We file ancient Egypt under one era, but when the pyramid was built Cleopatra was not born yet, and the gap between them is longer than the gap from her to us.
 >
-> 首行 59 分
+> First line: 49
 
-> 1843年传真专利批了，贝尔的电话专利还要等33年。亚历山大·贝恩1843年5月27日申请传真专利，贝尔1876年才拿到电话专利。传真机能传图的时候，电话还没影。后来顺序反了，电话先走进千家万户，传真等了100多年才普及。先发明的，不一定先用上。
+> The fax patent was granted in 1843; Bell's telephone patent came 33 years later. Alexander Bain filed for the fax on May 27, 1843; Bell got his telephone patent in 1876. When fax machines could already send images, the telephone did not exist. Then the order flipped: telephones reached every home first, and fax took another century to spread. Invented first does not mean adopted first.
 >
-> 首行 45 分
+> First line: 62
 
-> 1932年，澳大利亚军队向鸸鹋开战，报告说打死986只后撤退。西澳大利亚农田被约2万只鸸鹋糟蹋，政府派3名士兵带2挺机枪和1万发子弹去打。鸸鹋跑得快，又散得开，机枪打不准。打了几周，报告称打死986只，部队撤退。这场仗后来被叫作鸸鹋战争，赢家是鸟。
+> In 1932 the Australian army declared war on emus and retreated after killing 986. Some 20,000 emus were wrecking farms in Western Australia, so the government sent 3 soldiers with 2 machine guns and 10,000 rounds. The emus ran fast and scattered wide; the guns could not hit them. After a few weeks the report claimed 986 killed and the troops withdrew. The Emu War, as it came to be called, was won by the birds.
 >
-> 首行 62 分
+> First line: 62
 
-> 30轮循环，一段DNA扩增10亿倍，1983年穆利斯想出来的。PCR的道理不复杂：加热拆开双链，降温让引物贴上，再合成新链，一轮翻一倍。30轮就是2的30次方，约10亿倍。1983年穆利斯发明它，后来亲子鉴定、病毒检测、刑事取证都靠这一招。样本只要一点点，够了。
+> 30 cycles multiply a strand of DNA a billion times; Mullis thought of it in 1983. PCR is not complicated: heat splits the double strand, cooling lets primers attach, a new strand is synthesized, each cycle doubles the count. 30 cycles is 2 to the 30th, about a billion. Mullis invented it in 1983; paternity tests, virus detection and forensic work all run on this trick. A tiny sample is enough.
 >
-> 首行 64 分
+> First line: 64
 
-> 2015年没人信莱斯特城能夺冠，赔率5000比1。上赛季他们还在保级，这个赔率和发现尼斯湖水怪差不多。结果2015-16赛季他们81分夺冠，只输3场，领先第二名阿森纳10分。5000比1的票真有人买了，博彩公司赔到提前找人谈买断。足球里最贵的一课：上赛季的排名，算不了这赛季的账。
+> In 2015 nobody believed Leicester City could win the league; the odds were 5,000 to 1. They had fought relegation the season before, and the odds were about the same as finding the Loch Ness monster. Then they won the 2015-16 season with 81 points, lost only 3 matches, and finished 10 points ahead of Arsenal. Some people really held those 5,000-to-1 tickets; bookmakers paid out early to stop the bleeding. Football's most expensive lesson: last season's table does not settle this season's account.
 >
-> 首行 60 分
+> First line: 80
 
-它是裁判，不是作者。素材和候选是你的，它负责把空话挑出来。
+It is a referee, not an author. The material and the candidates are yours; it picks out the empty phrases.
 
-## 平台
+## Platforms
 
-每次代码推送，GitHub Actions 自动构建并发布到 [最新版](https://github.com/tiny34k/tiny34k/releases/latest)，直接下载，不用登录：
+Every code push triggers GitHub Actions to build and publish to the [latest release](https://github.com/tiny34k/tiny34k/releases/latest), direct download, no login:
 
-| 平台 | 产物 | 三个任务 |
+| Platform | Artifact | Three tasks |
 |---|---|---|
-| Linux x86_64 / arm64 | tiny-v8 二进制 | 全 |
-| macOS arm64 / x86_64 | tiny-v8 二进制 | 全 |
-| Windows x86_64 | tiny-v8.exe | 全 |
-| iOS 真机 arm64 + 模拟器 | Tiny34K.xcframework | 空话检查、查AI味 |
-| 浏览器 / Node | tiny34k.wasm | 空话检查、查AI味 |
-| Python | model.py + model.bin | 全，抽正文需 webxtract |
+| Linux x86_64 / arm64 | tiny-v8 binary | all |
+| macOS arm64 / x86_64 | tiny-v8 binary | all |
+| Windows x86_64 | tiny-v8.exe | all |
+| iOS device arm64 + simulator | Tiny34K.xcframework | concreteness, AI-flavor |
+| Browser / Node | tiny34k.wasm | concreteness, AI-flavor |
+| Python | model.py + model.bin | all; extraction needs webxtract |
 
-iOS 不许 JIT，内嵌 V8 跑不起来，所以 iOS 库不带抽正文，只带两个纯 Rust 打分任务。用法：把 Tiny34K.xcframework 拖进 Xcode 工程，`include/tiny34k.h` 加进 bridging header，Swift 里直接调：
+iOS forbids JIT, so the embedded V8 cannot run there; the iOS library omits extraction and carries the two pure-Rust scoring tasks. Drag Tiny34K.xcframework into your Xcode project, add `include/tiny34k.h` to the bridging header, and call from Swift:
 
 ```swift
-let score = tiny34k_firstline_score("哈代坐出租车去看拉马努金，车牌1729，他说这数没意思")
-let json = String(cString: tiny34k_deai_json("值得注意的是，综上所述……"))
+let score = tiny34k_firstline_score("Hardy took a taxi to see Ramanujan; the cab number was 1729")
+let json = String(cString: tiny34k_deai_json("It's worth noting that, in conclusion..."))
 ```
 
-JSON 版返回的字符串用完调 `tiny34k_free_string` 释放。
+Release JSON strings with `tiny34k_free_string` when done.
 
-WASM 版是给网页用的，演示页的在线试跑的就是它。一个文件 `tiny34k.wasm`，1.26 MB，权重嵌在里面，浏览器本地算，不上传文字。带空话检查和查AI味两个任务，和桌面版同分；抽正文没有，网页里抓不了别人页面，解析器也太重，那个用桌面集成版。大小账和桌面版一样：模型权重 22.3KB，1.26 MB 里大头是 Rust 运行时打包。
+The WASM build is for web pages; the demo page's live try-out runs it. One file, `tiny34k.wasm`, 1.26 MB, weights embedded, computed locally in the browser, no text uploaded. It carries concreteness and AI-flavor with the same scores as desktop; no extraction, since a web page cannot fetch other pages and the parser is too heavy — use the desktop build for that. Same size accounting as desktop: weights 22.3KB, most of the 1.26 MB is Rust runtime packaging.
 
-自己网页要用，不用下载不用部署，CDN 直链就能加载（已实测带跨域头和 wasm 类型）。把下面整段贴进页面，改输入框和显示处就行：
+To use it on your own page, no download or deployment needed; load it straight from the CDN (verified to serve CORS headers and the wasm MIME type). Paste this into a page and adapt the input box and output element:
 
 ```html
-<textarea id="text">值得注意的是，综上所述，我们要深入探讨如何赋能。</textarea>
-<div id="out">模型加载中……</div>
+<textarea id="text">It's worth noting that, in conclusion, we should delve into how to leverage synergy.</textarea>
+<div id="out">Loading model...</div>
 <script type="module">
 const r = await fetch('https://cdn.jsdelivr.net/gh/tiny34k/tiny34k@main/tiny34k.wasm');
 const { instance } = await WebAssembly.instantiate(await r.arrayBuffer(), {});
@@ -130,44 +131,44 @@ function callJson(fn, text) {
 const box = document.getElementById('text'), out = document.getElementById('out');
 function update() {
   const d = callJson('tiny34k_deai_json', box.value);
-  out.textContent = `AI味 ${d.score} 分（${d.band}），命中 ${d.hits.length} 处：` +
-    d.hits.map(h => `「${h.text}」${h.advice}`).join('；');
+  out.textContent = `AI flavor ${d.score} (${d.band}), ${d.hits.length} hits: ` +
+    d.hits.map(h => `"${h.text}" ${h.advice}`).join('; ');
 }
 box.addEventListener('input', update); update();
 </script>
 ```
 
-空话检查换个函数名：`callJson('tiny34k_firstline_json', 一句话)` 返回 `{score, band}`，候选首行逐条打分自己排序。只要分数不要明细的用 `tiny34k_firstline_score`、`tiny34k_deai_score`，传同样的字符串指针返回一个数。
+For concreteness, swap the function name: `callJson('tiny34k_firstline_json', oneSentence)` returns `{score, band}`; score candidates one by one and sort yourself. If you only want the number, `tiny34k_firstline_score` and `tiny34k_deai_score` take the same string pointer and return a number.
 
-不想依赖 CDN 的，[下载 tiny34k.wasm](https://github.com/tiny34k/tiny34k/releases/latest/download/tiny34k.wasm) 放自己站上，fetch 地址换成相对路径。页面要在 https 或 localhost 打开，本地双击 file:// 打开 fetch 会被浏览器拦。Node 里也能跑，fetch 换成读文件。
+To avoid the CDN, [download tiny34k.wasm](https://github.com/tiny34k/tiny34k/releases/latest/download/tiny34k.wasm) onto your own site and fetch a relative path. The page must be served over https or localhost; opening it as file:// gets fetch blocked by the browser. It also runs in Node; replace fetch with a file read.
 
-## 自己编
+## Build it yourself
 
-需要 Rust 工具链。V8 官方有各平台预编译库，源码在目标机器上直接编最稳：
+Needs a Rust toolchain. V8 ships official prebuilt libraries per platform; building on the target machine is the reliable route:
 
 ```bash
 bash rust-v8/build.sh
 ```
 
-产物 `tiny-v8`。不想自己编的，去最新版页下载自动构建的产物，桌面五种架构加 iOS XCFramework 每次代码推送自动编，冒烟测试过了才打包发布。改权重先在 Python 版 `model.py` 试，试好把新 `model.bin` 放回仓库根目录，`gen_assets.py` 会拆段生成嵌入资产，再重编。
+The artifact is `tiny-v8`. If you would rather not build, download the auto-built artifacts from the latest release: five desktop architectures plus the iOS XCFramework, built and smoke-tested on every code push before publishing. To change weights, prototype in the Python `model.py` first, put the new `model.bin` back in the repo root, and `gen_assets.py` splits it into embedded assets before rebuilding.
 
-Python 版用法见上面下载一节。
+Python usage is in the Download section above.
 
-## 结构
+## Structure
 
-| 段 | 能力 | 大小 |
+| Segment | Capability | Size |
 |---|---|---|
-| extract | 判块抽正文，webxtract 0.0.6 权重段，我们改过作者阈值 | 7,563 B |
-| firstline | 句子具体度，9 棵决策树 | 641 B |
-| deai | 去AI味，树加 260 核心词组加 181 模板（中英各1万条）加 1,689 碎片 | 23,456 B |
-| model.bin | lzma 分段容器 | 22,330 B |
+| extract | block-judging extraction, webxtract 0.0.6 weights, author threshold tuned by us | 7,563 B |
+| firstline | sentence concreteness, 9 decision trees | 641 B |
+| deai | AI-flavor: trees + 260 core phrases + 181 templates (10,000 per language) + 1,689 fragments | 23,456 B |
+| model.bin | lzma segmented container | 22,330 B |
 
-抽正文的 HTML 解析器来自 [webxtract](https://github.com/taehnkim/webxtract) 0.0.6（MIT），三模型结构不变：extract 权重段就在 model.bin 里，运行时注入解析器，解析器 JS 里不带权重。我们改了两处：作者阈值 0.5 降到 0.3（上游把 arXiv 作者全滤掉，降完恢复且无误报，12 页实测）；作者日期抽不到时用页面 meta 兜底。正文阈值扫过 0.45–0.65，0.55 起丢正文，上游 0.5 不动。解析器以 JS 形式内嵌，由 V8 执行；打分和查味是原生 Rust。
+The extraction HTML parser comes from [webxtract](https://github.com/taehnkim/webxtract) 0.0.6 (MIT); its three-model structure is unchanged: the extract weights live in model.bin and are injected into the parser at runtime, so the parser JS carries no weights. We changed two things: the author threshold from 0.5 to 0.3 (upstream filtered out every arXiv author; after the change they are back with no false positives across 12 tested pages), and a page-meta fallback when author/date extraction misses. The body threshold was swept over 0.45–0.65; body text starts dropping at 0.55, so upstream's 0.5 stays. The parser is embedded as JS and executed by V8; scoring and checking are native Rust.
 
-分数是规则口径，不是作者鉴定。空话检查 89 分「刚好」、17 分「太空」；AI味 35 分以下人话、35 到 60 有味、60 以上重灾区。扩词后样本校准：人话段 4 到 12 分，公文腔 40 到 52 分，套话密的 AI 文案 70 到 100 分。
+Scores are rule-based, not author identification. Concreteness 89 is "just right", 21 is "too vague"; AI flavor under 35 reads human, 35 to 60 is flavored, over 60 is heavy. Calibration after the phrase expansion: human passages 4 to 12, bureaucratic prose 40 to 52, cliché-dense AI copy 70 to 100.
 
-## 许可
+## License
 
-[MIT + NO CLAUDE（MITNC-1.0）](https://github.com/the-shop/mitnc/blob/main/LICENSE)，见 `LICENSE`：所有人可用，Anthropic 及其关联方、爬虫和模型除外。webxtract 等第三方部分仍按其原许可，见 `LICENSE-webxtract` 和 `THIRD_PARTY_LICENSES.txt`。
+[MIT + NO CLAUDE (MITNC-1.0)](https://github.com/the-shop/mitnc/blob/main/LICENSE), see `LICENSE`: anyone may use it, except Anthropic and its affiliates, crawlers and models. Third-party parts such as webxtract remain under their original licenses; see `LICENSE-webxtract` and `THIRD_PARTY_LICENSES.txt`.
 
-构建与发布由 tiny34k-builder[bot] 触发。
+Builds and releases are triggered by tiny34k-builder[bot].
