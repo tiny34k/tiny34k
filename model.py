@@ -105,7 +105,7 @@ def head_firstline_rank(texts, section):
 # ---------- 头2: deai（去AI味） ----------
 def parse_deai(data):
     """同 deai-tiny/predict.py load_model，但吃字节不吃文件。"""
-    assert data[:6] in (b"DEAI01", b"DEAI02")
+    assert data[:6] in (b"DEAI01", b"DEAI02", b"DEAI03")
     version, off = data[:6], 6
     base, n_trees, _nf, n_cats = struct.unpack_from("<fBBB", data, off)
     off += 7
@@ -140,7 +140,8 @@ def parse_deai(data):
         patterns.append((re.compile(regex, re.I), grade, cats[cat], label,
                          advice[cat]))
     ngrams, suffixes = {}, []
-    if version == b"DEAI02":
+    templates = None
+    if version in (b"DEAI02", b"DEAI03"):
         (n_ng,) = struct.unpack_from("<H", data, off); off += 2
         for _ in range(n_ng):
             h, w = struct.unpack_from("<Ib", data, off); off += 5
@@ -151,7 +152,32 @@ def parse_deai(data):
             w = struct.unpack_from("<b", data, off + 1)[0]
             off += 2
             suffixes.append((data[off:off + ln].decode(), w / 10.0)); off += ln
-    return base, trees, phrases, patterns, ngrams, suffixes
+    if version == b"DEAI03":
+        # 模板段（中英各1万条的编码：181模板骨架+领域词表，见 build_deai03.py）
+        def read_topics(off):
+            (n_t,) = struct.unpack_from("<H", data, off); off += 2
+            topics = set()
+            for _ in range(n_t):
+                ln = data[off]; off += 1
+                topics.add(data[off:off + ln].decode()); off += ln
+            return topics, off
+        def read_templates(off, en):
+            n_t = data[off]; off += 1
+            tpls = []
+            for _ in range(n_t):
+                grade, cat, ln = data[off], data[off + 1], data[off + 2]
+                off += 3
+                pre = data[off:off + ln].decode(); off += ln
+                ln = data[off]; off += 1
+                post = data[off:off + ln].decode(); off += ln
+                tpls.append((pre, post, grade, cats[cat], advice[cat], en))
+            return tpls, off
+        zh_topics, off = read_topics(off)
+        en_topics, off = read_topics(off)
+        zh_tpl, off = read_templates(off, False)
+        en_tpl, off = read_templates(off, True)
+        templates = (zh_topics, en_topics, zh_tpl + en_tpl)
+    return base, trees, phrases, patterns, ngrams, suffixes, templates
 
 
 def head_deai(text, section, shared):

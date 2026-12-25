@@ -1,6 +1,6 @@
 use crate::common::{parse_trees, round1, run_trees, split_sents, Tree, CONNECTORS};
 use fancy_regex::Regex;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::OnceLock;
 
 pub struct Hit {
@@ -30,6 +30,10 @@ struct Model {
     patterns: Vec<(Regex, u8, String, String, String)>,
     ngrams: HashMap<u32, f64>,
     suffixes: Vec<String>,
+    // DEAI03 模板段：领域词集 + 模板骨架 (pre, post, grade, cat, advice, en)
+    zh_topics: HashSet<String>,
+    en_topics: HashSet<String>,
+    templates: Vec<(String, String, u8, String, String, bool)>,
 }
 
 fn fnv1a(text: &str) -> u32 {
@@ -45,7 +49,7 @@ fn model() -> &'static Model {
     M.get_or_init(|| {
         let data: &[u8] = include_bytes!("../assets/deai.bin");
         let version = &data[..6];
-        assert!(version == b"DEAI01" || version == b"DEAI02");
+        assert!(version == b"DEAI01" || version == b"DEAI02" || version == b"DEAI03");
         let base = f32::from_le_bytes(data[6..10].try_into().unwrap()) as f64;
         let n_trees = data[10] as usize;
         let n_cats = data[12] as usize;
@@ -101,7 +105,9 @@ fn model() -> &'static Model {
             ));
         }
         let (mut ngrams, mut suffixes) = (HashMap::new(), Vec::new());
-        if version == b"DEAI02" {
+        let (mut zh_topics, mut en_topics, mut templates) =
+            (HashSet::new(), HashSet::new(), Vec::new());
+        if version == b"DEAI02" || version == b"DEAI03" {
             let n_ng = u16::from_le_bytes(data[off..off + 2].try_into().unwrap()) as usize;
             off += 2;
             for _ in 0..n_ng {
@@ -118,12 +124,46 @@ fn model() -> &'static Model {
                 off += ln;
             }
         }
-        Model { base, trees, phrases, patterns, ngrams, suffixes }
+        if version == b"DEAI03" {
+            let read_topics = |data: &[u8], mut off: usize| {
+                let n_t = u16::from_le_bytes(data[off..off + 2].try_into().unwrap()) as usize;
+                off += 2;
+                let mut topics = HashSet::new();
+                for _ in 0..n_t {
+                    let ln = data[off] as usize;
+                    off += 1;
+                    topics.insert(String::from_utf8_lossy(&data[off..off + ln]).into_owned());
+                    off += ln;
+                }
+                (topics, off)
+            };
+            let (zt, o) = read_topics(data, off);
+            zh_topics = zt;
+            off = o;
+            let (et, o) = read_topics(data, off);
+            en_topics = et;
+            off = o;
+            for en in [false, true] {
+                let n_t = data[off] as usize;
+                off += 1;
+                for _ in 0..n_t {
+                    let (grade, cat, ln) =
+                        (data[off], data[off + 1] as usize, data[off + 2] as usize);
+                    off += 3;
+                    let pre = String::from_utf8_lossy(&data[off..off + ln]).into_owned();
+                    off += ln;
+                    let ln = data[off] as usize;
+                    off += 1;
+                    let post = String::from_utf8_lossy(&data[off..off + ln]).into_owned();
+                    off += ln;
+                    templates.push((pre, post, grade, cats[cat].clone(),
+                                    advice[cat].clone(), en));
+                }
+            }
+        }
+        Model { base, trees, phrases, patterns, ngrams, suffixes,
+                zh_topics, en_topics, templates }
     })
-}
-
-fn char_eq_ci(a: char, b: char) -> bool {
-    a == b || a.to_lowercase().eq(b.to_lowercase())
 }
 
 pub fn head_deai(text: &str) -> Deai {
@@ -133,42 +173,106 @@ pub fn head_deai(text: &str) -> Deai {
     let cjk = chars.iter().filter(|&&c| c >= '\u{4e00}' && c <= '\u{9fff}').count();
     let n_eff = (cjk as f64 + 2.2 * crate::common::count_en_words(text) as f64).max(1.0);
 
-    // 词组采样：长词优先，占用标记防重复（同 Python 版）
-    let mut order: Vec<usize> = (0..m.phrases.len()).collect();
-    order.sort_by_key(|&i| std::cmp::Reverse(m.phrases[i].0.chars().count()));
-    let mut occupied = vec![false; chars.len()];
-    let mut hits: Vec<Hit> = Vec::new();
-    for &pi in &order {
-        let (phrase, grade, cat, adv) = &m.phrases[pi];
-        let pc: Vec<char> = phrase.chars().collect();
+    // 候选命中统一收集（核心词组 + 模板模式），长跨度优先、等级次之，
+    // 贪心去重叠（同 Python 版）。英文核心与模板都做词界检查。
+    let low: Vec<char> = chars.iter()
+        .map(|c| c.to_lowercase().next().unwrap_or(*c)).collect();
+    let en_boundary = |i: usize, j: usize| {
+        !(i > 0 && low[i - 1].is_ascii_lowercase())
+            && !(j < low.len() && low[j].is_ascii_lowercase())
+    };
+    // (start, end, grade, cat, advice)
+    let mut cands: Vec<(usize, usize, u8, &str, &str)> = Vec::new();
+    for (phrase, grade, cat, adv) in &m.phrases {
+        let pc: Vec<char> = phrase.chars()
+            .map(|c| c.to_lowercase().next().unwrap_or(c)).collect();
         if pc.is_empty() || pc.len() > chars.len() {
             continue;
         }
-        let mut start = 0;
-        while start + pc.len() <= chars.len() {
-            let found = (start..=(chars.len() - pc.len()))
-                .find(|&i| (0..pc.len()).all(|j| char_eq_ci(chars[i + j], pc[j])));
-            match found {
-                None => break,
-                Some(i) => {
-                    if !occupied[i..i + pc.len()].iter().any(|x| *x) {
-                        for j in i..i + pc.len() {
-                            occupied[j] = true;
+        let is_en = phrase.chars().all(|c| (c as u32) < 128);
+        for i in 0..=(chars.len() - pc.len()) {
+            if low[i..i + pc.len()] == pc[..]
+                && (!is_en || en_boundary(i, i + pc.len()))
+            {
+                cands.push((i, i + pc.len(), *grade, cat, adv));
+            }
+        }
+    }
+    if !m.templates.is_empty() {
+        let mut zh_lens: Vec<usize> =
+            m.zh_topics.iter().map(|t| t.chars().count()).collect();
+        zh_lens.sort_unstable_by(|a, b| b.cmp(a));
+        zh_lens.dedup();
+        let mut en_lens: Vec<usize> =
+            m.en_topics.iter().map(|t| t.chars().count()).collect();
+        en_lens.sort_unstable_by(|a, b| b.cmp(a));
+        en_lens.dedup();
+        for (pre, post, grade, cat, adv, en) in &m.templates {
+            let hay: &[char] = if *en { &low } else { &chars };
+            let topics = if *en { &m.en_topics } else { &m.zh_topics };
+            let lens = if *en { &en_lens } else { &zh_lens };
+            let pre_c: Vec<char> = pre.chars().collect();
+            let post_c: Vec<char> = post.chars().collect();
+            if !pre_c.is_empty() {
+                if pre_c.len() > hay.len() { continue; }
+                for i in 0..=(hay.len() - pre_c.len()) {
+                    if hay[i..i + pre_c.len()] != pre_c[..] { continue; }
+                    let s0 = i + pre_c.len();
+                    for &l in lens {
+                        if s0 + l + post_c.len() > hay.len() { continue; }
+                        let slot: String = hay[s0..s0 + l].iter().collect();
+                        if topics.contains(&slot)
+                            && hay[s0 + l..s0 + l + post_c.len()] == post_c[..]
+                        {
+                            let j = s0 + l + post_c.len();
+                            if !en || en_boundary(i, j) {
+                                cands.push((i, j, *grade, cat, adv));
+                            }
+                            break;
                         }
-                        hits.push(Hit {
-                            text: chars[i..i + pc.len()].iter().collect(),
-                            start: i,
-                            end: i + pc.len(),
-                            grade: *grade,
-                            cat: cat.clone(),
-                            label: None,
-                            advice: adv.clone(),
-                        });
                     }
-                    start = i + pc.len();
+                }
+            } else if !post_c.is_empty() && post_c.len() <= hay.len() {
+                for j0 in 0..=(hay.len() - post_c.len()) {
+                    if hay[j0..j0 + post_c.len()] != post_c[..] { continue; }
+                    for &l in lens {
+                        if j0 < l { continue; }
+                        let slot: String = hay[j0 - l..j0].iter().collect();
+                        if topics.contains(&slot) {
+                            let (i, j) = (j0 - l, j0 + post_c.len());
+                            if !en || en_boundary(i, j) {
+                                cands.push((i, j, *grade, cat, adv));
+                            }
+                            break;
+                        }
+                    }
                 }
             }
         }
+    }
+    cands.sort_by(|a, b| {
+        (b.1 - b.0).cmp(&(a.1 - a.0))
+            .then(b.2.cmp(&a.2))
+            .then(a.0.cmp(&b.0))
+    });
+    let mut occupied = vec![false; chars.len()];
+    let mut hits: Vec<Hit> = Vec::new();
+    for (i, j, grade, cat, adv) in cands {
+        if occupied[i..j].iter().any(|x| *x) {
+            continue;
+        }
+        for k in i..j {
+            occupied[k] = true;
+        }
+        hits.push(Hit {
+            text: chars[i..j].iter().collect(),
+            start: i,
+            end: j,
+            grade,
+            cat: cat.to_string(),
+            label: None,
+            advice: adv.to_string(),
+        });
     }
     let byte_to_char = |b: usize| text[..b].chars().count();
     let mut pat_hits: Vec<Hit> = Vec::new();
@@ -251,7 +355,6 @@ pub fn head_deai(text: &str) -> Deai {
             i += 1;
         }
     }
-    let low: Vec<char> = text.to_lowercase().chars().collect();
     let mut en_words: Vec<String> = Vec::new();
     let mut i = 0;
     while i < low.len() {
