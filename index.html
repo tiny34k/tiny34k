@@ -72,7 +72,8 @@ td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
 .band{color:#6b6b66;min-width:52px;font-size:14px}
 .hit{color:#55554f;font-size:14px;padding:3px 0 3px 56px;line-height:1.6}
 @media(max-width:560px){
- .wrap{padding:36px 16px 56px}
+ .wrap{padding:72px 16px 56px}
+ a{overflow-wrap:anywhere}
  h1{font-size:25px}
  .card{padding:16px}
  #demo-ta{height:260px;font-size:20px}
@@ -320,7 +321,7 @@ function walk(root){
   root.querySelectorAll&&root.querySelectorAll('[title],[placeholder]').forEach(function(el){
     ['title','placeholder'].forEach(function(a){
       if(!el.hasAttribute(a)) return;
-      var k='i18n-'+a;
+      var k='i18n'+a;
       if(!el.dataset[k]) el.dataset[k]=el.getAttribute(a);
       el.setAttribute(a, lang==='en'?tr(el.dataset[k]):el.dataset[k]);
     });
@@ -360,12 +361,12 @@ new MutationObserver(function(muts){
   if(busy||lang!=='en') return; busy=true;
   muts.forEach(function(m){
     m.addedNodes&&m.addedNodes.forEach(function(n){
-      if(n.nodeType===3){ if(!orig.has(n)) orig.set(n,n.nodeValue); n.nodeValue=tr(orig.get(n)); }
+      if(n.nodeType===3){ if(!orig.has(n)) orig.set(n,n.nodeValue); var t2=tr(orig.get(n)); if(t2!==n.nodeValue) n.nodeValue=t2; }
       else if(n.nodeType===1&&n!==btn) walk(n);
     });
     if(m.type==='characterData'){
       var n=m.target;
-      if(n.parentNode&&n.parentNode.nodeName!=='TEXTAREA'){ orig.set(n,n.nodeValue); n.nodeValue=tr(n.nodeValue); }
+      if(n.parentNode&&n.parentNode.nodeName!=='TEXTAREA'){ var t=tr(n.nodeValue); if(t!==n.nodeValue){ orig.set(n,n.nodeValue); n.nodeValue=t; } }
     }
   });
   busy=false;
